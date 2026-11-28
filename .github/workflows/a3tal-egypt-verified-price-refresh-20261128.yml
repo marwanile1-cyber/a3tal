@@ -1,0 +1,169 @@
+name: A3tal Egypt - verified November 28 price corrections
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/a3tal-egypt-verified-price-refresh-20261128.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: a3tal-egypt-editorial-content-write
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      A3TAL_API_KEY: ${{ secrets.A3TAL_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply model-specific reviewed corrections with backups and guarded revisions
+        run: |
+          set -euo pipefail
+          pip install -q requests beautifulsoup4
+          mkdir -p reports
+          cat >/tmp/refresh_prices.py <<'PY'
+          import os,requests,re,html,json,pathlib,urllib.parse,time
+          from bs4 import BeautifulSoup
+          S='https://a3tal.com'; B=S+'/wp-json/a3tal-direct/v1'
+          K=os.environ['A3TAL_API_KEY']; H={'X-A3tal-Key':K,'Authorization':'Bearer '+K,'Accept':'application/json','Cache-Control':'no-cache'}
+          pub=requests.Session();pub.headers.update({'User-Agent':'A3tal-Editorial-Price-QA/20261128','Cache-Control':'no-cache'})
+          mark='a3tal-price-reviewed-20261128'
+          chery='https://chery-eg.com/ar/'
+          sunny='https://www.masrawy.com/autos/autos_news/details/2026/11/27/3085304/'
+          magnite='https://www.masrawy.com/autos/autos_news/details/2026/11/4/3073449/'
+          optra='https://www.shorouknews.com/news/view.aspx?cdate=09112026&id=e66de8c9-0310-4cfd-ae7c-cee0c1233234'
+          geely='https://www.masrawy.com/autos/autos_news/details/2026/11/15/3079009/'
+          arrizo='https://hatgebk.com/ar/catalog/chery/prices'
+          def api(path,body=None):
+            r=requests.request('GET' if body is None else 'POST',B+path,headers=H,json=body,timeout=60)
+            r.raise_for_status(); j=r.json()
+            if j.get('ok') is False:raise RuntimeError('Bridge refused '+path)
+            return j
+          def plain(s):return re.sub(r'\s+',' ',BeautifulSoup(s,'html.parser').get_text(' ',strip=True)).strip()
+          def post(slug):
+            r=pub.get(S+'/wp-json/wp/v2/posts',params={'slug':slug,'_fields':'id,slug,status,link,featured_media,yoast_head_json'},timeout=35);r.raise_for_status(); a=r.json()
+            if len(a)!=1 or a[0]['status']!='publish':raise RuntimeError('Post lookup not unique: '+slug)
+            row=a[0]; x=api('/post/'+str(row['id']))
+            assert x['slug']==slug and x['status']=='publish' and x['type']=='post'
+            assert x['featured_media']==row['featured_media']
+            return x,row
+          def link(u,t):return '<a href="'+html.escape(u,quote=True)+'" rel="noopener noreferrer">'+t+'</a>'
+          def para(b,needle,new):
+            hits=[]
+            def f(m):
+              if needle in plain(m[0]):
+                hits.append(1);return '<p>'+new+'</p>'
+              return m[0]
+            b=re.sub(r'<p\b[^>]*>[\s\S]*?</p>',f,b,flags=re.I)
+            if len(hits)!=1:raise RuntimeError('Paragraph anchor count '+str(len(hits))+' '+needle)
+            return b
+          def row(b,label,vals):
+            hits=[]
+            def f(m):
+              cells=list(re.finditer(r'<td\b[^>]*>([\s\S]*?)</td>',m[0],re.I))
+              if not cells or plain(cells[0][1])!=label:return m[0]
+              if len(cells)!=len(vals)+1:raise RuntimeError('Unexpected row '+label)
+              hits.append(1);s=m[0]
+              for i,v in reversed(list(enumerate(vals,1))):
+                if v is not None:s=s[:cells[i].start(1)]+v+s[cells[i].end(1):]
+              return s
+            b=re.sub(r'<tr\b[^>]*>[\s\S]*?</tr>',f,b,flags=re.I)
+            if len(hits)!=1:raise RuntimeError('Row anchor count '+str(len(hits))+' '+label)
+            return b
+          def note(b,text):
+            return '<p id="'+mark+'"><strong>مراجعة سعرية بتاريخ 28 نوفمبر 2026:</strong> '+text+'</p>\n'+b
+          def economic(b):
+            b=row(b,'شيري أريزو 5',['تبدأ من 715,000 جنيه','سعر البداية على موقع شيري مصر'])
+            b=row(b,'شيفروليه أوبترا',['804,900–829,900 جنيه','LS وLT وفق قائمة المنصور 9 نوفمبر 2026'])
+            b=row(b,'نيسان صني',['665,000–898,000 جنيه','موديل 2027: مانيوال وأوتوماتيك، قائمة 27 نوفمبر'])
+            b=row(b,'نيسان ماجنايت',['860,000–960,000 جنيه','موديل 2027، أربع فئات CVT، قائمة 4 نوفمبر'])
+            b=para(b,'تعرض صفحة Arrizo 5 الرسمية سعر بداية','تعرض شيري مصر سعر بداية 715 ألف جنيه. السيارة سيدان 1.5 لتر وتتغير تجهيزاتها وناقل الحركة حسب الفئة.')
+            b=para(b,'هنا توجد نقطة مهمة: صفحات شيفروليه','قائمة المنصور بتاريخ 9 نوفمبر 2026 تضع أوبترا 2027 LS عند 804,900 جنيه وLT عند 829,900 جنيه. قد تعرض صفحات المواصفات القديمة أسعارًا سابقة.')
+            b=para(b,'صفحة Nissan Egypt الحالية تعرض الفئات','وفق قائمة نيسان صني 2027 المنشورة في 27 نوفمبر: المانيوال 665,000 جنيه، وAT Base بسعر 820,000، وPlus بسعر 858,000، وSuper Saloon بسعر 898,000 جنيه.')
+            b=para(b,'هذا أفضل من ملء الفراغ','تأتي صني بمحرك 1.5 لتر بقوة 108 أحصنة وصندوق 490 لترًا، وفئات مانيوال وأوتوماتيك بتجهيزات مختلفة.')
+            b=para(b,'ارتفعت أسعار ماجنايت يوم 6 أكتوبر','أعلنت نيسان مصر أسعار ماجنايت موديل 2027 في 4 نوفمبر 2026، وفق '+link(magnite,'القائمة المنشورة في مصراوي')+':')
+            b=para(b,'أعلنت نيسان مصر قائمة أكتوبر الجديدة','تضم القائمة الجديدة أربع فئات، وتختلف عن الأسعار السابقة في أكتوبر.')
+            for a,v in [('819,999','860,000'),('859,999','910,000'),('879,999','940,000'),('899,999','960,000')]:b=b.replace(a,v)
+            b=para(b,'لأن صفحات شيفروليه الرسمية الحالية تظهر','السعر المرجعي لقائمة المنصور 9 نوفمبر هو 804,900 جنيه للفئة LS و829,900 للفئة LT؛ اطلب عرضًا مكتوبًا لتأكيد سعر التسليم.')
+            # Do not turn an unconfirmed older Saga listing into a current claim.
+            b=row(b,'بروتون ساجا',['640,000 جنيه (مرجع سابق؛ غير مؤكد حاليًا)','لم يتسن تأكيد سعر الوكيل في هذه المراجعة'])
+            b=para(b,'يعرض موقع Proton Egypt حاليًا سعر بداية','كان السعر المرجعي السابق لبروتون ساجا 640 ألف جنيه؛ لم يتسن تأكيد قائمة الوكيل الحالية. ساجا سيدان مجمعة محليًا بمحرك 1.3 لتر.')
+            return note(b,'تحديث أريزو 5 وأوبترا وصني وماجنايت وفق '+link(chery,'شيري مصر')+'، '+link(optra,'قائمة المنصور 9 نوفمبر')+'، '+link(sunny,'نيسان صني 27 نوفمبر')+'، و'+link(magnite,'نيسان ماجنايت 4 نوفمبر')+'. الأسعار بالجنيه المصري وقد تتغير عند التسليم.')
+          def general(b):
+            b=row(b,'Nissan Sunny 2027',['665,000–898,000 جنيه','مانيوال 665,000؛ أوتوماتيك 820,000–898,000 (27 نوفمبر)'])
+            b=row(b,'شيري أريزو 8',['تبدأ من 1,320,000 جنيه',None])
+            b=row(b,'شيري تيجو 7 برو ماكس',['تبدأ من 1,340,000 جنيه',None])
+            b=row(b,'شيري تيجو 8 برو ماكس',['تبدأ من 1,640,000 جنيه',None])
+            b=para(b,'تبدأ شيري أريزو 5 موديل 2027 من 715 ألف','تبدأ نيسان صني 2027 المانيوال من 665 ألف جنيه وفق قائمة 27 نوفمبر، وشيري أريزو 5 من 715 ألف جنيه. تحقق من سنة الموديل والتوافر قبل الحجز.')
+            b=para(b,'تبدأ أسعار السيارات الجديدة المطروحة كموديل 2027','من الخيارات الاقتصادية الموثقة لموديل 2027 نيسان صني المانيوال من 665 ألف جنيه وشيري أريزو 5 من 715 ألف جنيه. تختلف أسعار الفئات الأعلى حسب السيارة والتجهيز.')
+            b=b.replace('Suzuki Alto، Proton Saga','Suzuki Alto، Proton Saga، Nissan Sunny مانيوال')
+            return note(b,'تحديث نيسان صني 2027 وشيري أريزو 8 وتيجو 7 و8 برو ماكس، وفق '+link(sunny,'قائمة صني 27 نوفمبر')+' و'+link(chery,'موقع شيري مصر')+'. أسعار بقية الموديلات تبقى بتاريخ مراجعتها السابق الموضح في الدليل.')
+          def arrizo6(b):
+            b=b.replace('899,000','915,000').replace('899 ألف','915 ألف').replace('999,000','1,015,000')
+            b=b.replace('آخر مراجعة للأسعار والمواصفات: 28 سبتمبر 2026','مراجعة المواصفات: 28 سبتمبر 2026؛ مراجعة الأسعار: 28 نوفمبر 2026')
+            return note(b,'السعر الابتدائي لأريزو 6 GT هو 915,000 جنيه وفق '+link(chery,'شيري مصر')+'؛ وتعرض '+link(arrizo,'قائمة تغيرات أسعار شيري بتاريخ 22 أكتوبر')+' سعر Luxury عند 1,015,000 جنيه. أكد الفئة وسنة الموديل والسعر النهائي مع الوكيل.')
+          def ex2(b):
+            b=para(b,'تُظهر بيانات قوائم السوق المصري لفئات 2026','أسعار موديل 2026 السابقة كانت 749,900 جنيه لفئة Pro و849,900 لفئة Max. أما موديل 2027 فطرح في 20 أكتوبر بأسعار 789,900 و899,900 جنيه على الترتيب، وأكدت '+link(geely,'قائمة أبو غالي المنشورة في 15 نوفمبر')+' استمرار هذه الأرقام. فرق الفئتين في موديل 2027 هو 110 آلاف جنيه.')
+            # Preserve 2026 prices as historical, add distinct current-model table.
+            b=b.replace('السعر المرجعي لفئات 2026','السعر السابق لفئات 2026')
+            return note(b,'جيلي EX2 موديل 2027: Pro بسعر 789,900 جنيه، وMax بسعر 899,900 جنيه وفق '+link(geely,'قائمة أبو غالي المنشورة في مصراوي 15 نوفمبر 2026')+'. جدول 2026 أدناه مرجع تاريخي ولا يمثل قائمة 2027.')
+          targets=[
+            ('new-economical-car-prices-egypt-2026-encyclopedia',economic,['715,000','804,900','665,000','960,000']),
+            ('اسعار-السيارات-الجديدة-في-مصر-2026',general,['665,000','1,320,000','1,340,000','1,640,000']),
+            ('chery-arrizo-6-gt-price-specs-egypt',arrizo6,['915,000','1,015,000']),
+            ('geely-ex2-price-specs-review-egypt',ex2,['789,900','899,900'])
+          ]
+          result=[]
+          for slug,fn,expected in targets:
+            try:
+              old,p=post(slug); pid=old['id']; body=old['content']
+              pathlib.Path('reports',str(pid)+'-before.json').write_text(json.dumps(old,ensure_ascii=False,indent=2),'utf8')
+              if mark in body:print('ALREADY_UPDATED',slug,flush=True);continue
+              new=fn(body)
+              assert all(v in new for v in expected) and new!=body
+              assert len(re.findall(r'<img\b',new,re.I))==len(re.findall(r'<img\b',body,re.I))
+              payload={'id':pid,'expected_modified_gmt':old['modified_gmt'],'content':new}
+              if fn==arrizo6:
+                def swap(s):return s.replace('899 ألف','915 ألف').replace('899,000','915,000').replace('999,000','1,015,000')
+                title=old['title'];assert isinstance(title,str) and '899' in title
+                payload['title']=swap(title)
+                if isinstance(old.get('excerpt'),str):payload['excerpt']=swap(old['excerpt'])
+                meta=old.get('meta') or {}; upd={}
+                for key in ('_yoast_wpseo_title','_yoast_wpseo_metadesc','_yoast_wpseo_opengraph-title','_yoast_wpseo_opengraph-description','_yoast_wpseo_twitter-title','_yoast_wpseo_twitter-description'):
+                  if isinstance(meta.get(key),str) and swap(meta[key])!=meta[key]:upd[key]=swap(meta[key])
+                if upd:payload['meta']=upd
+              pathlib.Path('reports',str(pid)+'-candidate.json').write_text(json.dumps(payload,ensure_ascii=False,indent=2),'utf8')
+              api('/update-post',payload)
+              after=api('/post/'+str(pid))
+              assert all(v in after['content'] for v in expected) and mark in after['content']
+              for k in ('id','slug','type','status','featured_media'):assert after[k]==old[k]
+              result.append({'slug':slug,'id':pid,'state':'saved','url':p['link'],'expected':expected})
+              print('PRICE_SAVED',pid,slug,flush=True)
+            except Exception as e:
+              result.append({'slug':slug,'state':'not_confirmed','error':str(e)})
+              print('PRICE_SKIPPED_OR_UNCONFIRMED',slug,str(e),flush=True)
+          if any(x['state']=='saved' for x in result):
+            api('/admin',{'op':'cache_flush'})
+          for x in result:
+            if x['state']!='saved':continue
+            try:
+              r=pub.get(x['url'],params={'price_qa':'20261128'},timeout=35);r.raise_for_status()
+              s=BeautifulSoup(r.text,'html.parser');main=s.select_one('.g-entry') or s.select_one('main')
+              text=plain(str(main))
+              assert all(v in text for v in x['expected'])
+              can=s.find('link',rel='canonical');assert can and urllib.parse.unquote(can['href'])==urllib.parse.unquote(x['url'])
+              assert not s.find('meta',attrs={'name':'robots','content':re.compile('noindex')})
+              x['state']='public_verified';print('PRICE_PUBLIC_VERIFIED',x['id'],x['slug'],flush=True)
+            except Exception as e:print('PRICE_PUBLIC_QA_UNCONFIRMED',x['slug'],str(e),flush=True)
+          pathlib.Path('reports/result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),'utf8')
+          print('PRICE_REFRESH_RESULT',json.dumps(result,ensure_ascii=False),flush=True)
+          if not any(x['state']=='public_verified' for x in result):raise RuntimeError('No public verified changes')
+          PY
+          python3 -u /tmp/refresh_prices.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a3tal-price-update-20261128
+          path: reports/
+          retention-days: 90
