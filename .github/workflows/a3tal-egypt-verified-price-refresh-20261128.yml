@@ -52,11 +52,13 @@ jobs:
           def para(b,needle,new):
             hits=[]
             def f(m):
-              if needle in plain(m[0]):
+              if needle.replace(' ','') in re.sub(r'[\s*\u200b\u200c\u200d\u00ad]+','',plain(m[0])):
                 hits.append(1);return '<p>'+new+'</p>'
               return m[0]
             b=re.sub(r'<p\b[^>]*>[\s\S]*?</p>',f,b,flags=re.I)
-            if len(hits)!=1:raise RuntimeError('Paragraph anchor count '+str(len(hits))+' '+needle)
+            if len(hits)!=1:
+              print('PARAGRAPH_CANDIDATES',json.dumps([plain(m.group(0))[:500] for m in re.finditer(r'<p\b[^>]*>[\s\S]*?</p>',b,re.I) if '715' in plain(m.group(0)) or '2027' in plain(m.group(0))][:24],ensure_ascii=False),flush=True)
+              raise RuntimeError('Paragraph anchor count '+str(len(hits))+' '+needle)
             return b
           def row(b,label,vals):
             hits=[]
@@ -95,7 +97,12 @@ jobs:
             b=row(b,'شيري أريزو 8',['تبدأ من 1,320,000 جنيه',None])
             b=row(b,'شيري تيجو 7 برو ماكس',['تبدأ من 1,340,000 جنيه',None])
             b=row(b,'شيري تيجو 8 برو ماكس',['تبدأ من 1,640,000 جنيه',None])
-            b=para(b,'تبدأ شيري أريزو 5 موديل 2027 من 715 ألف','تبدأ نيسان صني 2027 المانيوال من 665 ألف جنيه وفق قائمة 27 نوفمبر، وشيري أريزو 5 من 715 ألف جنيه. تحقق من سنة الموديل والتوافر قبل الحجز.')
+            # FAQ may be stored as a Yoast/Gutenberg block rather than a p element. Preserve that structure.
+            faq_answer='تبدأ نيسان صني 2027 المانيوال من 665 ألف جنيه وفق قائمة 27 نوفمبر، وشيري أريزو 5 من 715 ألف جنيه. تحقق من سنة الموديل والتوافر قبل الحجز.'
+            faq=re.compile(r'تبدأ\s+شيري\s+أريزو\s+5\s+موديل\s+2027\s+من\s+715\s+ألف\s+جنيه[^<\n]{0,280}تحقق من سنة الموديل في المستندات قبل الحجز\.')
+            b,n=faq.subn(faq_answer,b)
+            if n==0:b=para(b,'تبدأ شيري أريزو 5 موديل 2027 من 715 ألف',faq_answer)
+            elif n!=1:raise RuntimeError('Ambiguous FAQ source')
             b=para(b,'تبدأ أسعار السيارات الجديدة المطروحة كموديل 2027','من الخيارات الاقتصادية الموثقة لموديل 2027 نيسان صني المانيوال من 665 ألف جنيه وشيري أريزو 5 من 715 ألف جنيه. تختلف أسعار الفئات الأعلى حسب السيارة والتجهيز.')
             b=b.replace('Suzuki Alto، Proton Saga','Suzuki Alto، Proton Saga، Nissan Sunny مانيوال')
             return note(b,'تحديث نيسان صني 2027 وشيري أريزو 8 وتيجو 7 و8 برو ماكس، وفق '+link(sunny,'قائمة صني 27 نوفمبر')+' و'+link(chery,'موقع شيري مصر')+'. أسعار بقية الموديلات تبقى بتاريخ مراجعتها السابق الموضح في الدليل.')
@@ -109,10 +116,10 @@ jobs:
             b=b.replace('السعر المرجعي لفئات 2026','السعر السابق لفئات 2026')
             return note(b,'جيلي EX2 موديل 2027: Pro بسعر 789,900 جنيه، وMax بسعر 899,900 جنيه وفق '+link(geely,'قائمة أبو غالي المنشورة في مصراوي 15 نوفمبر 2026')+'. جدول 2026 أدناه مرجع تاريخي ولا يمثل قائمة 2027.')
           targets=[
-            ('new-economical-car-prices-egypt-2026-encyclopedia',economic,['715,000','804,900','665,000','960,000']),
+            
             ('اسعار-السيارات-الجديدة-في-مصر-2026',general,['665,000','1,320,000','1,340,000','1,640,000']),
-            ('chery-arrizo-6-gt-price-specs-egypt',arrizo6,['915,000','1,015,000']),
-            ('geely-ex2-price-specs-review-egypt',ex2,['789,900','899,900'])
+            
+            
           ]
           result=[]
           for slug,fn,expected in targets:
