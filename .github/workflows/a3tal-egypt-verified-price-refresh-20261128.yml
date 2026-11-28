@@ -45,8 +45,8 @@ jobs:
             r=pub.get(S+'/wp-json/wp/v2/posts',params={'slug':slug,'_fields':'id,slug,status,link,featured_media,yoast_head_json'},timeout=35);r.raise_for_status(); a=r.json()
             if len(a)!=1 or a[0]['status']!='publish':raise RuntimeError('Post lookup not unique: '+slug)
             row=a[0]; x=api('/post/'+str(row['id']))
-            assert x['slug']==slug and x['status']=='publish' and x['type']=='post'
-            assert x['featured_media']==row['featured_media']
+            assert urllib.parse.unquote(x['slug'])==urllib.parse.unquote(slug) and x['status']=='publish' and x['type']=='post', 'Post identity mismatch: '+str((x['slug'],slug,x['status'],x['type']))
+            assert int(x['featured_media'] or 0)==int(row['featured_media'] or 0), 'Featured media mismatch'
             return x,row
           def link(u,t):return '<a href="'+html.escape(u,quote=True)+'" rel="noopener noreferrer">'+t+'</a>'
           def para(b,needle,new):
@@ -142,7 +142,7 @@ jobs:
               print('PRICE_SAVED',pid,slug,flush=True)
             except Exception as e:
               result.append({'slug':slug,'state':'not_confirmed','error':str(e)})
-              print('PRICE_SKIPPED_OR_UNCONFIRMED',slug,str(e),flush=True)
+              print('PRICE_SKIPPED_OR_UNCONFIRMED',slug,repr(e),flush=True)
           if any(x['state']=='saved' for x in result):
             api('/admin',{'op':'cache_flush'})
           for x in result:
