@@ -1,0 +1,132 @@
+name: A3tal Egypt overhaul stage 1 - missing car metadata and contextual links
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/a3tal-egypt-overhaul-stage1-20261205.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: a3tal-egypt-editorial-content-write
+  cancel-in-progress: false
+jobs:
+  targeted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      A3TAL_API_KEY: ${{ secrets.A3TAL_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and correct exact existing Egyptian pages, preserve originals and SEO
+        run: |
+          set -euo pipefail
+          pip install -q requests beautifulsoup4
+          mkdir -p reports
+          python3 - <<'PY'
+          import requests,os,re,json,pathlib,urllib.parse,html
+          from bs4 import BeautifulSoup
+          S='https://a3tal.com';A=S+'/wp-json/a3tal-direct/v1'
+          H={'X-A3tal-Key':os.environ['A3TAL_API_KEY'],'Authorization':'Bearer '+os.environ['A3TAL_API_KEY'],'Accept':'application/json'}
+          def call(p,body=None):
+            r=requests.request('GET' if body is None else 'POST',A+p,json=body,headers=H,timeout=60)
+            r.raise_for_status();j=r.json()
+            if j.get('ok') is False:raise RuntimeError('Bridge rejected operation')
+            return j
+          def norm(u):return urllib.parse.unquote(u or '').rstrip('/')
+          def page(path):
+            r=requests.get(S+path,params={'overhaul_qa':'20261205'},timeout=35,allow_redirects=False)
+            if r.status_code!=200:raise RuntimeError('Not direct HTTP 200 '+path)
+            soup=BeautifulSoup(r.text,'html.parser')
+            can=soup.find('link',rel='canonical')
+            rob=soup.find('meta',attrs={'name':'robots'})
+            if not can or norm(can.get('href'))!=norm(S+path) or (rob and 'noindex' in rob.get('content','').lower()):raise RuntimeError('Not self-canonical indexable '+path)
+            return soup
+          def record(typ,slug):
+            r=requests.get(S+'/wp-json/wp/v2/'+typ,params={'slug':slug,'_fields':'id,slug,status,link,featured_media'},timeout=35)
+            r.raise_for_status();rows=r.json()
+            if len(rows)!=1:raise RuntimeError('Record lookup ambiguous: '+slug)
+            old=call('/post/'+str(rows[0]['id']))
+            if old['slug']!=slug or old['status']!='publish' or old['featured_media']!=rows[0]['featured_media']:raise RuntimeError('Identity mismatch '+slug)
+            pathlib.Path('reports',str(old['id'])+'-before.json').write_text(json.dumps(old,ensure_ascii=False,indent=2),'utf8')
+            return old
+          def same(old,new):
+            for k in ('id','slug','type','status','featured_media','title','categories'):
+              if old.get(k)!=new.get(k):raise RuntimeError('Unexpected changed identity '+k)
+          def save(old,changes):
+            latest=call('/post/'+str(old['id']))
+            if latest['modified_gmt']!=old['modified_gmt'] or latest['content']!=old['content']:raise RuntimeError('Concurrent change')
+            call('/update-post',{'id':old['id'],'expected_modified_gmt':old['modified_gmt'],**changes})
+            after=call('/post/'+str(old['id']))
+            same(old,after)
+            return after
+          checks=[]
+          for slug,desc in [
+            ('deepal-s09-2027-egypt','تعرف على ديبال S09 موديل 2027 في مصر، وراجع المواصفات والفئات والأسعار المعروضة والمعلومات التي تحتاج إليها قبل اختيار السيارة.'),
+            ('jaecoo-j5-2027-egypt','دليل جايكو J5 موديل 2027 في مصر: معلومات السيارة والمواصفات والفئات والأسعار المتاحة، ونقاط المراجعة قبل الشراء.')
+          ]:
+            path='/cars/'+slug+'/'
+            try:
+              soup=page(path); existing=soup.find('meta',attrs={'name':'description'})
+              if existing and existing.get('content','').strip():
+                checks.append({'url':S+path,'state':'already_has_description'});continue
+              old=record('a3tal-cars',slug)
+              if old['type']!='a3_car':raise RuntimeError('Unexpected post type')
+              h1=soup.find('h1')
+              if not h1 or ('S09' if 'deepal' in slug else 'J5').lower() not in h1.get_text(' ',strip=True).lower():raise RuntimeError('Model title mismatch')
+              after=save(old,{'meta':{'_yoast_wpseo_metadesc':desc}})
+              if after['content']!=old['content']:raise RuntimeError('Original body changed')
+              checks.append({'url':S+path,'state':'saved_meta','description':desc})
+              print('META_SAVED',slug,flush=True)
+            except Exception as e:
+              checks.append({'url':S+path,'state':'not_confirmed','reason':str(e)})
+              print('META_SKIPPED',slug,repr(e),flush=True)
+          # One relevant cross-link per article, not a sitewide generic footer.
+          pairs=[
+            ('wheel-bearing-humming-noise-diagnosis','hyundai-elantra-hd-abs-light-after-wheel-bearing','إذا ظهرت لمبة ABS بعد تغيير رولمان بلي العجل في إلنترا HD، فالفحص يحتاج مراجعة حساس سرعة العجلة والتركيب قبل الحكم على وحدة ABS. راجع ','تشخيص لمبة ABS بعد تغيير رولمان بلي إلنترا HD','رولمان'),
+            ('car-electrical-issues-after-engine-wash-water-connector-diagnosis','car-battery-drains-overnight-while-parked-parasitic-draw-diagnosis','إذا استمرت مشكلة نفاد البطارية أثناء الركن بعد جفاف التوصيلات، فلا تفترض أن الرطوبة هي السبب الوحيد؛ يمكن متابعة ','دليل تشخيص سحب الكهرباء من البطارية أثناء الوقوف','الكهرب')
+          ]
+          for src,dst,prefix,anchor,required in pairs:
+            path='/'+src+'/';target='/'+dst+'/'
+            try:
+              source_soup=page(path);dest_soup=page(target)
+              main=source_soup.select_one('.g-entry') or source_soup.select_one('main')
+              if not main or required not in main.get_text(' ',strip=True):raise RuntimeError('Source topic not confirmed')
+              if not dest_soup.find('h1'):raise RuntimeError('Destination heading absent')
+              old=record('posts',src)
+              if old['type']!='post':raise RuntimeError('Not normal post')
+              orig=old['content']
+              if S+target in orig or ('href="'+target+'"') in orig:
+                checks.append({'url':S+path,'target':S+target,'state':'already_linked'});continue
+              # Append one relevant paragraph before closing article tag if present.
+              add='<p>'+html.escape(prefix)+'<a href="'+S+target+'">'+html.escape(anchor)+'</a>.</p>'
+              end=orig.lower().rfind('</article>')
+              updated=orig[:end]+add+orig[end:] if end>=0 else orig+'\n'+add
+              after=save(old,{'content':updated})
+              if S+target not in after['content'] or len(after['content'])<len(orig):raise RuntimeError('Link readback not confirmed')
+              checks.append({'url':S+path,'target':S+target,'state':'saved_link'})
+              print('CONTEXT_LINK_SAVED',src,dst,flush=True)
+            except Exception as e:
+              checks.append({'url':S+path,'target':S+target,'state':'not_confirmed','reason':str(e)})
+              print('LINK_SKIPPED',src,repr(e),flush=True)
+          if any(c['state'].startswith('saved_') for c in checks):call('/admin',{'op':'cache_flush'})
+          for c in checks:
+            if not c['state'].startswith('saved_'):continue
+            try:
+              soup=page(c['url'][len(S):])
+              if c['state']=='saved_meta':
+                m=soup.find('meta',attrs={'name':'description'})
+                if not m or m.get('content')!=c['description']:raise RuntimeError('Public meta not confirmed')
+              else:
+                main=soup.select_one('.g-entry') or soup.select_one('main')
+                if not main or not any(norm(a.get('href'))==norm(c['target']) for a in main.select('a[href]')):raise RuntimeError('Public contextual link not confirmed')
+              c['state']='public_verified'
+            except Exception as e:c['state']='public_qa_pending';c['reason']=str(e)
+          pathlib.Path('reports/stage1.json').write_text(json.dumps(checks,ensure_ascii=False,indent=2),'utf8')
+          print('OVERHAUL_STAGE1_RESULT',json.dumps(checks,ensure_ascii=False),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a3tal-overhaul-stage1-20261205
+          path: reports/
+          retention-days: 90
