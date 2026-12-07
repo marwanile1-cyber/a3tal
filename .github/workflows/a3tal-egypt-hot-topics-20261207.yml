@@ -1,0 +1,134 @@
+name: A3tal Egypt - December 7 live news and current offers
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/a3tal-egypt-hot-topics-20261207.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: a3tal-egypt-editorial-content-write
+  cancel-in-progress: false
+jobs:
+  editorial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      A3TAL_API_KEY: ${{ secrets.A3TAL_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update existing topical guides and prepare distinct news drafts
+        run: |
+          set -euo pipefail
+          pip install -q requests beautifulsoup4
+          mkdir -p reports
+          cat >reports/input.json <<'JSON'
+          {"updates":[{"slug":"chery-arrizo-6-gt-price-specs-egypt","marker":"arrizo6","title":"عرض ديسمبر 2026: أريزو 6 GT بكاش باك 36 ألف جنيه","body":"<p>أعلنت جي بي أوتو عرضًا مؤقتًا على موديل 2027 حتى 31 ديسمبر 2026. السعر المرجعي للفئة Comfort هو 915,000 جنيه، وللفئة Luxury مليون و15 ألف جنيه؛ ومع استرداد 36,000 جنيه لكل فئة تصبح التكلفة الصافية النظرية 879,000 و979,000 جنيه على الترتيب. هذه ليست قائمة أسعار رسمية دائمة.</p><div style=\"overflow-x:auto\"><table><thead><tr><th>الفئة</th><th>السعر قبل العرض</th><th>بعد استرداد المبلغ</th></tr></thead><tbody><tr><td>Comfort</td><td>915,000</td><td>879,000</td></tr><tr><td>Luxury</td><td>1,015,000</td><td>979,000</td></tr></tbody></table></div><p>اسأل عن توقيت صرف الكاش باك، وسريانه على التمويل، ومصاريف التسليم، واحصل على بيان مكتوب قبل دفع العربون. المصدر: <a href=\"https://www.egy-car.com/chery-cashback-offer-dec-2026\">إيجي كار، 7 ديسمبر</a>، و<a href=\"https://www.wak3masr.com/ar/news-details/178369/\">تغطية عرض شيري المنشور في 6 ديسمبر</a>.</p>","required":["879,000","979,000"]},{"slug":"chery-tiggo-8-pro-max-egypt-price-specs","marker":"tiggo8","title":"كاش باك 100 ألف جنيه على تيجو 8 برو ماكس خلال ديسمبر","body":"<p>ضمن عرض جي بي أوتو حتى 31 ديسمبر 2026، يشمل موديل 2027 استردادًا نقديًا بقيمة 100,000 جنيه على الفئتين. وفق السعر المرجعي 1,640,000 جنيه للفئة Luxury تصبح التكلفة الصافية النظرية 1,540,000 جنيه. أما Flagship فتوجد تغطيات مختلفة لسعرها قبل العرض؛ لا نعتمد رقمًا نهائيًا للفئة الأعلى دون قائمة مكتوبة من الوكيل. الأسعار الواردة في المقارنة الأصلية أدناه لها تاريخها الخاص وليست بديلًا عن عرض التسليم الحالي.</p><p>للمقارنة بين عرض الاسترداد النقدي والخصم المباشر اطلب معرفة المبلغ المدفوع أولًا وموعد استرداده، ولا تفترض أن العرض يشمل رسوم التمويل أو الترخيص. المصدر: <a href=\"https://www.egy-car.com/chery-cashback-offer-dec-2026\">إيجي كار، 7 ديسمبر 2026</a>.</p>","required":["100,000","1,540,000"]},{"slug":"jetour-t2-egypt-review-specs-price","marker":"jetour","title":"عروض جيتور لنهاية العام: ما الذي تأكد بالنسبة إلى T2؟","body":"<p>في 6 ديسمبر 2026 أعلنت مجموعة قصراوي عروضًا على مجموعة طرازات جيتور في مصر تصل قيمتها إلى 135,000 جنيه. تشمل المجموعة T2، لكن الإعلان العام لا يحدد قيمة الخصم لكل فئة على حدة. لذلك لا يصح طرح 135 ألف جنيه تلقائيًا من سعر T2 البنزين أو i-DM أو 4x4. اطلب سعر الفئة بالاسم ورقم الموديل، وقيمة الخصم الفعلية، وموعد التسليم وشروط العرض كتابة.</p><p>تبقى القائمة المؤرخة في الدليل أدناه مرجعًا سابقًا قبل العرض، لا سعر تعاقد حاليًا. المصدر: <a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/6/3089942/\">مصراوي، إعلان قصراوي بتاريخ 6 ديسمبر 2026</a>.</p>","required":["135,000","6 ديسمبر 2026"]},{"slug":"hyundai-tucson-maintenance-schedule-egypt","marker":"tucson","title":"عرض صيانة توسان في ديسمبر: 3 سنوات أو 60 ألف كم","body":"<p>أعلنت جي بي أوتو باقة صيانة خاصة لعملاء توسان خلال الفترة من 1 إلى 31 ديسمبر 2026، لمدة ثلاث سنوات أو 60,000 كم أيهما أقرب. بحسب الإعلان المنشور، يلزم سداد كامل ثمن السيارة وإتمام الترخيص خلال الشهر، وفق الشروط المنظمة. لا يعني ذلك أن كل سيارة توسان موجودة لدى مالك سابق مشمولة تلقائيًا، أو أن جميع الإصلاحات والقطع الاستهلاكية مجانية.</p><p>قبل الشراء اطلب جدول الخدمات الداخلة في الباقة، وتغطية الزيت والفلاتر والمصنعية، وحكم الصيانة خارج المواعيد، وطريقة إثبات الاستحقاق. يظل جدول الصيانة الأصلي في هذا الدليل مرجعًا حسب الجيل ورقم الشاسيه. للمقارنة اقرأ <a href=\"https://a3tal.com/hyundai-tucson-2027-prices-egypt/\">أسعار فئات توسان 2027</a>. المصدر: <a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/2/3087807\">مصراوي، 2 ديسمبر 2026</a> و<a href=\"https://sayaratelyoum.com/hyundai-tucson-free-maintenance-gb-auto-december-2026\">سيارات اليوم، 1 ديسمبر</a>.</p>","required":["60,000","31 ديسمبر 2026"]}],"drafts":[{"slug":"cupra-terramar-2027-december-offer-egypt","title":"كوبرا تيرامار 2027 بخصم 60 ألف جنيه في مصر: أسعار الفئتين حتى 30 ديسمبر","focus":"سعر كوبرا تيرامار 2027 بعد الخصم","meta":"أسعار كوبرا تيرامار 2027 بعد عرض كيان إيجيبت في ديسمبر: Impulse بـ2.3 مليون وControl بـ2.4 مليون جنيه، وشروط المقارنة قبل الحجز.","category":374,"pattern":"terramar|تيرامار|تيرمار","query":"تيرامار","body":"<p>أصبح سعر كوبرا تيرامار 2027 خلال عرض كيان إيجيبت 2,300,000 جنيه لفئة Impulse و2,400,000 جنيه لفئة Control، بعد تخفيض 60 ألف جنيه لكل منهما. بدأ العرض المعلن يوم 7 ديسمبر 2026 وينتهي في 30 ديسمبر، وفق التغطيات المنشورة لإعلان الوكيل المصري. هذه أسعار العرض وليست تعهدًا باستمرارها بعد انتهائه.</p><h2>أسعار كوبرا تيرامار قبل العرض وبعده</h2><div style=\"overflow-x:auto\"><table><thead><tr><th>الفئة</th><th>قبل الخصم</th><th>خلال العرض</th></tr></thead><tbody><tr><td>Impulse</td><td>2,360,000 جنيه</td><td>2,300,000 جنيه</td></tr><tr><td>Control</td><td>2,460,000 جنيه</td><td>2,400,000 جنيه</td></tr></tbody></table></div><p>الخصم متساوٍ للفئتين، لذلك يبقى فارق السعر بينهما 100 ألف جنيه. تبلغ نسبة التوفير نحو 2.54% للفئة الأولى و2.44% للثانية، محسوبة من السعر قبل العرض. وبما أن الفارق لم يتغير، لا يصبح الانتقال للفئة الأعلى مبررًا تلقائيًا بسبب الخصم.</p><h2>ما الذي تحصل عليه مقابل السعر؟</h2><p>بحسب بيانات السوق المصري المنشورة مع الإعلان، تستخدم تيرامار محرك بنزين تيربو سعة 1.4 لتر بقوة 150 حصانًا وعزم 250 نيوتن متر، مع ناقل DSG رطب بسبع سرعات ودفع أمامي. وهي سيارة SUV مدمجة؛ لا تخلط مواصفاتها المحلية مع نسخ كوبرا الأخرى المعروضة في أسواق مختلفة. اطلب كتيب التجهيزات المصري للفئة المحددة، لأن تجهيزات مساعدة القيادة والتعليق والكاميرات قد تختلف بين الفئتين.</p><h2>هل تستحق Control فرق 100 ألف جنيه؟</h2><p>القرار يعتمد على المعدات التي تحتاجها فعلًا. اطلب مقارنة مكتوبة بين الفئتين توضح أنظمة الأمان ومساعدة القيادة، ونوع التعليق، والكاميرات، وتجهيزات المقصورة. إذا كان الفرق في معدات تستخدمها يوميًا فقد يكون منطقيًا، بينما المشتري الذي يفضل تقليل تكلفة الاقتناء يحتاج معرفة ما يفتقده في Impulse بدل الحكم بالاسم التجاري وحده.</p><h2>قبل دفع العربون في عرض نهاية السنة</h2><p>اطلب تأكيد سنة الموديل 2027، والسعر شامل البنود التي ستدفعها فعلًا، ومدة صلاحية المقايسة، وتوافر اللون والفئة، وتاريخ التسليم. إذا كنت ستشتري بالتمويل، قارن إجمالي المدفوعات لا القسط الشهري وحده. واسأل عن الضمان وجدول الصيانة وأسعار القطع الاستهلاكية بدل افتراض أن التخفيض يغطي تكلفة الاستخدام مستقبلًا.</p><h2>متى ينتهي عرض تيرامار؟</h2><p>الموعد المنشور هو 30 ديسمبر 2026. تحقق من الوكيل مباشرة مما إذا كان المطلوب الحجز أو استكمال السداد أو الاستلام قبل هذا التاريخ؛ لا نملك نص الشروط التفصيلية للعقد. للمقارنة الأوسع راجع <a href=\"https://a3tal.com/cars/\">دليل أسعار السيارات في مصر</a>.</p><p>المصادر: <a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/7/3090309/\">مصراوي، 7 ديسمبر 2026</a> و<a href=\"https://www.egy-car.com/cupra-terramar-2027-discounts\">إيجي كار، 7 ديسمبر 2026</a> و<a href=\"https://almalnews.com/2152126/\">جريدة المال، 7 ديسمبر 2026</a>. الأرقام بالجنيه المصري.</p>"},{"slug":"egypt-new-car-registrations-november-2026-mg-nissan","title":"إم جي تتفوق على نيسان بـ27 سيارة فقط: قراءة في تراخيص الملاكي بمصر في نوفمبر 2026","focus":"تراخيص السيارات الملاكي نوفمبر 2026","meta":"إم جي تتصدر تراخيص الملاكي في نوفمبر 2026 بـ1976 سيارة مقابل 1949 لنيسان و1597 لشيري، وما تعنيه الأرقام للمشتري.","categoryName":"أخبار السيارات","pattern":"(registrations|licenses|تراخيص).{0,45}(november|نوفمبر).{0,12}2026|(november|نوفمبر).{0,12}2026.{0,45}(registrations|تراخيص)","query":"تراخيص السيارات نوفمبر 2026","body":"<p>استعادت إم جي صدارة تراخيص السيارات الملاكي الجديدة في مصر خلال نوفمبر 2026 بتسجيل 1,976 سيارة، مقابل 1,949 لنيسان، أي بفارق 27 سيارة فقط. وجاءت شيري ثالثة بـ1,597 سيارة، وفق بيانات المجمعة المصرية للتأمين الإلزامي المنشورة في الأهرام ومصراوي خلال الأيام الأولى من ديسمبر.</p><h2>الأرقام الثلاثة الأولى في نوفمبر</h2><div style=\"overflow-x:auto\"><table><thead><tr><th>العلامة</th><th>تراخيص الملاكي</th></tr></thead><tbody><tr><td>MG</td><td>1,976</td></tr><tr><td>نيسان</td><td>1,949</td></tr><tr><td>شيري</td><td>1,597</td></tr></tbody></table></div><p>الفارق بين المركزين الأول والثاني لا يتجاوز 1.4% تقريبًا من عدد تراخيص نيسان. لذلك تعكس النتيجة منافسة متقاربة خلال شهر واحد، ولا تكفي للحكم على أداء العام بأكمله.</p><h2>لماذا تختلف صدارة الملاكي عن إجمالي المركبات؟</h2><p>توضح الأهرام أوتو أن شيفروليه تقدمت في ترتيب المركبات الإجمالي، بينما تقدمت إم جي في سيارات الركوب. تشمل السوق فئات أخرى مثل النقل، ولذلك لا يمكن أخذ ترتيب المركبات كله وتقديمه باعتباره ترتيب الملاكي. كذلك لا تساوي التراخيص بالضرورة مبيعات الوكلاء المحاسبية خلال الفترة نفسها، إذ قد يختلف توقيت التسليم والترخيص.</p><h2>ماذا يستفيد المشتري من الأرقام؟</h2><p>انتشار العلامة مؤشر يستحق الدراسة عند الشراء، لكنه ليس شهادة على الاعتمادية أو سعر إعادة البيع. ابحث عن عدد مراكز الخدمة التي تخدم موديلك، وتوافر القطع الشائعة، ومدة الانتظار، وشروط الضمان. كما أن توزيع التراخيص على طرازات مختلفة قد يخفي فروقًا كبيرة في انتشار كل موديل على حدة.</p><h2>هل تتغير الأسعار بسبب هذه النتيجة؟</h2><p>لا يمكن استنتاج اتجاه أسعار ديسمبر من ترتيب نوفمبر وحده. توجد عروض موسمية متغيرة؛ قارن الأسعار المعلنة ومصاريف التمويل والتسليم قبل الاختيار، ولا تعتمد على توقع تخفيض غير معلن. راجع <a href=\"https://a3tal.com/cars/\">دليل السيارات والأسعار</a> و<a href=\"https://a3tal.com/service-centers/\">دليل مراكز الخدمة</a> و<a href=\"https://a3tal.com/parts/\">كتالوج قطع الغيار</a> للتحقق من بيانات السيارة التي تفكر في اقتنائها.</p><h2>مصادر الأرقام</h2><p><a href=\"https://auto.ahram.org.eg/News/134645.aspx\">الأهرام أوتو: ترتيب التراخيص، 4 ديسمبر 2026</a>، و<a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/5/3089270\">مصراوي، 5 ديسمبر 2026</a>، و<a href=\"https://almalnews.com/2151667/\">جريدة المال، 5 ديسمبر 2026</a>. يخص التحليل تراخيص الملاكي في نوفمبر وليس إجمالي المبيعات السنوية.</p>"}]}
+          JSON
+          python3 -u - <<'PY'
+          import os,json,requests,re,html,urllib.parse,pathlib,xml.etree.ElementTree as ET
+          from bs4 import BeautifulSoup
+          S='https://a3tal.com';B=S+'/wp-json/a3tal-direct/v1';H={'X-A3tal-Key':os.environ['A3TAL_API_KEY'],'Authorization':'Bearer '+os.environ['A3TAL_API_KEY'],'Accept':'application/json'}
+          data=json.loads(pathlib.Path('reports/input.json').read_text())
+          def bridge(p,b=None,params=None):
+            r=requests.request('GET' if b is None else 'POST',B+p,headers=H,json=b,params=params,timeout=65);r.raise_for_status();j=r.json()
+            if j.get('ok') is False:raise RuntimeError('Bridge rejected '+p)
+            return j
+          def public(p,params=None):
+            r=requests.get(S+p,params=params,timeout=35);r.raise_for_status();return r.json()
+          def norm(u):return urllib.parse.unquote(u or '').rstrip('/')
+          def live(path):
+            r=requests.get(S+path,params={'hot_qa':'20261207'},timeout=35,allow_redirects=False);r.raise_for_status()
+            if r.status_code!=200:raise RuntimeError('Not direct HTTP 200 '+path)
+            soup=BeautifulSoup(r.text,'html.parser');can=soup.find('link',rel='canonical');rob=soup.find('meta',attrs={'name':'robots'})
+            if not can or norm(can.get('href'))!=norm(S+path) or (rob and 'noindex' in rob.get('content','')):raise RuntimeError('SEO preflight '+path)
+            return soup
+          def seo(s):
+            og=s.find('meta',property='og:image');return (s.title.get_text(' ',strip=True),s.find('h1').get_text(' ',strip=True),og.get('content') if og else None)
+          def getpost(slug):
+            a=public('/wp-json/wp/v2/posts',{'slug':slug,'_fields':'id,slug,status,link,featured_media'})
+            if len(a)!=1:raise RuntimeError('Ambiguous post '+slug)
+            x=bridge('/post/'+str(a[0]['id']))
+            if x['slug']!=slug or x['type']!='post' or x['status']!='publish' or not x.get('featured_media'):raise RuntimeError('Identity mismatch '+slug)
+            return x
+          results=[]
+          for p in data['updates']:
+            path='/'+p['slug']+'/';mark='a3tal-dec7-2026-'+p['marker']
+            try:
+              before=live(path);old=getpost(p['slug']);orig=old['content']
+              if mark in orig:results.append({'url':S+path,'state':'already_updated'});continue
+              # Keep older price history and original metadata, explicitly distinguish temporary offers.
+              body='<section id="'+mark+'"><h2>'+html.escape(p['title'])+'</h2>'+p['body']+'</section>\n'+orig
+              if len(re.findall(r'<img\b',orig,re.I))!=len(re.findall(r'<img\b',body,re.I)):raise RuntimeError('Media count changed')
+              pathlib.Path('reports',str(old['id'])+'-before.json').write_text(json.dumps(old,ensure_ascii=False,indent=2))
+              bridge('/update-post',{'id':old['id'],'expected_modified_gmt':old['modified_gmt'],'content':body})
+              after=bridge('/post/'+str(old['id']))
+              for k in ('id','slug','status','featured_media','title','type','categories'):
+                if after.get(k)!=old.get(k):raise RuntimeError('Identity changed '+k)
+              if mark not in after['content'] or not all(x in after['content'] for x in p['required']):raise RuntimeError('Readback failed')
+              results.append({'url':S+path,'id':old['id'],'state':'saved','mark':mark,'seo':seo(before),'required':p['required']})
+              print('OFFER_SAVED',p['slug'],flush=True)
+            except Exception as e:
+              results.append({'url':S+path,'state':'not_confirmed','reason':repr(e)});print('OFFER_SKIPPED',p['slug'],repr(e),flush=True)
+          if any(x['state']=='saved' for x in results):bridge('/admin',{'op':'cache_flush'})
+          for x in results:
+            if x['state']!='saved':continue
+            try:
+              soup=live(x['url'][len(S):]);block=soup.find(id=x['mark'])
+              if not block or not all(v in block.get_text(' ',strip=True) for v in x['required']) or seo(soup)!=x['seo']:raise RuntimeError('Public QA not confirmed')
+              x['state']='public_verified';print('OFFER_PUBLIC_VERIFIED',x['url'],flush=True)
+            except Exception as e:x['state']='public_qa_pending';x['reason']=repr(e)
+          # Comprehensive title/slug and sitemap check before any new editorial record.
+          def sitemap(u):
+            r=requests.get(u,timeout=35);r.raise_for_status()
+            return [n.text for node in ET.fromstring(r.content) for n in node if n.tag.rsplit('}',1)[-1]=='loc' and n.text]
+          index=sitemap(S+'/sitemap_index.xml');urls=set()
+          for u in index:
+            if u.startswith(S+'/') and '/ksa/' not in u:urls.update(sitemap(u))
+          if len(urls)<800:raise RuntimeError('Incomplete sitemap')
+          inventory=[]
+          for typ in ('posts','pages'):
+            for page in range(1,25):
+              r=requests.get(S+'/wp-json/wp/v2/'+typ,params={'per_page':100,'page':page,'_fields':'id,slug,title,link'},timeout=35)
+              if r.status_code==400 and page>1:break
+              r.raise_for_status();a=r.json();inventory+=a
+              if len(a)<100:break
+          if len(inventory)<600:raise RuntimeError('Incomplete title inventory')
+          print('INVENTORY',len(urls),len(inventory),flush=True)
+          cats=public('/wp-json/wp/v2/categories',{'per_page':100,'_fields':'id,name,slug'})
+          def clean(t):return html.unescape(urllib.parse.unquote(t)).replace('أ','ا').replace('إ','ا').replace('آ','ا')
+          for p in data['drafts']:
+            try:
+              pattern=re.compile(clean(p['pattern']),re.I)
+              matches=[x['link'] for x in inventory if pattern.search(clean(x['slug'])) or pattern.search(clean(x['title']['rendered']))]
+              matches+= [u for u in urls if pattern.search(clean(u))]
+              private=bridge('/search-posts',params={'search':p['query'],'status':'any','limit':100})['items']
+              matches+= [str(x['id'])+' '+x['title'] for x in private if pattern.search(clean(x['slug'])) or pattern.search(clean(x['title']))]
+              if matches:
+                results.append({'slug':p['slug'],'state':'overlap_review','matches':list(dict.fromkeys(matches))[:15]});print('OVERLAP',p['slug'],matches[:10],flush=True);continue
+              cat=p.get('category')
+              if cat is None:
+                opts=[c for c in cats if clean(c['name'])==clean(p['categoryName'])]
+                if len(opts)!=1:
+                  results.append({'slug':p['slug'],'state':'category_pending','available_categories':[(c['id'],c['name']) for c in cats]});print('CATEGORY_PENDING',p['slug'],flush=True);continue
+                cat=opts[0]['id']
+              category=public('/wp-json/wp/v2/categories/'+str(cat),{'_fields':'id,name'})
+              assert category['id']==cat
+              for a in BeautifulSoup(p['body'],'html.parser').select('a[href]'):
+                u=a['href']
+                if u.startswith(S+'/'):live(u[len(S):])
+              payload={'type':'post','status':'draft','slug':p['slug'],'title':p['title'],'content':p['body'],'excerpt':p['meta'],'categories':[cat],'meta':{'_yoast_wpseo_title':p['title'],'_yoast_wpseo_metadesc':p['meta'],'_yoast_wpseo_focuskw':p['focus'],'_yoast_wpseo_canonical':S+'/'+p['slug']+'/'}}
+              out=bridge('/create-post',payload);after=bridge('/post/'+str(out['id']))
+              if after['status']!='draft' or after['slug']!=p['slug'] or len(after['content'])<2000:raise RuntimeError('Draft not verified')
+              results.append({'slug':p['slug'],'id':after['id'],'state':'draft_verified','edit':S+'/wp-admin/post.php?post='+str(after['id'])+'&action=edit','category':category['name']})
+              print('NEWS_DRAFT_VERIFIED',p['slug'],after['id'],flush=True)
+            except Exception as e:results.append({'slug':p['slug'],'state':'blocked','reason':repr(e)});print('NEWS_DRAFT_BLOCKED',p['slug'],repr(e),flush=True)
+          pathlib.Path('reports/results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
+          print('HOT_TOPICS_RESULT',json.dumps(results,ensure_ascii=False),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: december7-editorial
+          path: reports/
+          retention-days: 90
