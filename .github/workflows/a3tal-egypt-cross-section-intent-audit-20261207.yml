@@ -1,0 +1,170 @@
+name: A3tal Egypt - whole sitemap cross-section cannibalization and draft audit
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/a3tal-egypt-cross-section-intent-audit-20261207.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      A3TAL_API_KEY: ${{ secrets.A3TAL_API_KEY }}
+    steps:
+      - name: Inventory and compare actual content across every sitemap type; no production writes
+        run: |
+          set -euo pipefail
+          pip install -q requests beautifulsoup4 scikit-learn
+          mkdir -p reports
+          python3 -u - <<'PY'
+          import requests,json,re,html,unicodedata,urllib.parse,collections,concurrent.futures,pathlib,hashlib,xml.etree.ElementTree as ET
+          from bs4 import BeautifulSoup
+          from sklearn.feature_extraction.text import TfidfVectorizer
+          from sklearn.metrics.pairwise import linear_kernel
+          import os
+          S='https://a3tal.com'; B=S+'/wp-json/a3tal-direct/v1'
+          H={'X-A3tal-Key':os.environ['A3TAL_API_KEY'],'Authorization':'Bearer '+os.environ['A3TAL_API_KEY'],'Accept':'application/json'}
+          def get(u,params=None,headers=None):
+            r=requests.get(u,params=params,headers=headers or {'User-Agent':'A3tal-Intent-Audit/20261207'},timeout=45);r.raise_for_status();return r
+          def norm(u):
+            return urllib.parse.unquote(urllib.parse.urlsplit(u).path).rstrip('/')+'/'
+          def xml(u):
+            return [n.text for node in ET.fromstring(get(u).content) for n in node if n.tag.rsplit('}',1)[-1]=='loc' and n.text]
+          sites={}
+          for u in xml(S+'/sitemap_index.xml'):
+            if u.startswith(S+'/') and '/ksa/' not in u:
+              for loc in xml(u):
+                if loc.startswith(S+'/') and not norm(loc).startswith('/ksa/'):sites[norm(loc)]=(loc,u.rsplit('/',1)[-1])
+          print('SITEMAP_INVENTORY',len(sites),dict(collections.Counter(v[1] for v in sites.values())),flush=True)
+          if len(sites)<1000:raise RuntimeError('Incomplete sitemap inventory')
+          def tidy(t):
+            t=unicodedata.normalize('NFKC',html.unescape(t or '')).lower()
+            t=re.sub(r'[\u064b-\u065f\u0670\u0640]','',t)
+            t=t.translate(str.maketrans('أإآىة','ااايه'))
+            return re.sub(r'[^\w]+',' ',t).strip()
+          def excluded(title,path,cats=()):
+            return 335 in (cats or []) or bool(re.search(r'\b(?:ksa|saudi|riyadh|jeddah|dammam)\b|السعوديه|الرياض|جده|الدمام|السوق السعودي',tidy(title+' '+path)))
+          stop=set(tidy('في من على الى عن مع هي هو هذا هذه ما كيف لماذا دليل شامل افضل مصر مصري المصرية سيارات سيارة اعطال كوم كل هل تعرف خطوات طريقة وما هناك قبل بعد تحديث جديد الجديد').split())
+          def focus(t):return ' '.join(w for w in tidy(t).split() if w not in stop and len(w)>1)
+          def parse_body(s):
+            soup=BeautifulSoup(s or '','html.parser')
+            for tag in soup.select('script,style,nav,footer,form,aside,.g-newsbar,.g-related-model-box,.d-editorial,.d-related'):tag.decompose()
+            heads=' '.join(t.get_text(' ',strip=True) for t in soup.select('h2,h3')[:25])
+            text=soup.get_text(' ',strip=True)
+            return heads,text
+          types=get(S+'/wp-json/wp/v2/types').json()
+          routes={v.get('rest_base',k):k for k,v in types.items() if k in ('post','page','a3_car','a3_motorcycle','a3_dtc','a3_service_center','a3_showroom','a3_part','a3_parts_vendor','a3_maintenance_plan','a3_car_ref')}
+          print('REST_TYPES',routes,flush=True)
+          errors=[]; rows=[]; seen=set(); excluded_rows=[]
+          def rest_inventory(item):
+            base,typ=item; out=[]
+            for p in range(1,40):
+              r=requests.get(S+'/wp-json/wp/v2/'+base,params={'per_page':100,'page':p,'_fields':'id,slug,link,title,content,excerpt,status,categories'},timeout=50)
+              if r.status_code==400 and p>1:break
+              r.raise_for_status();a=r.json()
+              for x in a:x['_type']=typ
+              out.extend(a)
+              if len(a)<100:break
+            return out
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            for item,f in [(x,pool.submit(rest_inventory,x)) for x in routes.items()]:
+              try:rows+=f.result()
+              except Exception as e:errors.append({'endpoint':item[0],'error':repr(e)})
+          print('REST_RECORDS',len(rows),'ERRORS',errors,flush=True)
+          pages=[]
+          def add(id,url,title,body,typ,status,heads=None,cat=()):
+            path=norm(url)
+            if excluded(title,path,cat):
+              excluded_rows.append({'url':url,'title':title,'status':status});return
+            if heads is None:heads,body=parse_body(body)
+            pages.append({'id':id,'url':url,'title':title,'headings':heads,'body':body[:24000],'words':len(body.split()),'type':typ,'status':status})
+          for x in rows:
+            path=norm(x.get('link',''))
+            if path not in sites or path in seen:continue
+            seen.add(path)
+            title=BeautifulSoup(x.get('title',{}).get('rendered',''),'html.parser').get_text(' ',strip=True)
+            body=x.get('content',{}).get('rendered','')
+            # If content is not exposed by REST, use live page fallback.
+            if len(parse_body(body)[1])<70 and x['_type'] not in ('post','page'):
+              seen.remove(path);continue
+            add(x['id'],x['link'],title,body,x['_type'],'indexed_sitemap',cat=x.get('categories',[]))
+          missing=[p for p in sites if p not in seen]
+          def crawl(p):
+            url,typ=sites[p];r=get(url);s=BeautifulSoup(r.text,'html.parser')
+            h=s.find('h1');title=h.get_text(' ',strip=True) if h else s.title.get_text(' ',strip=True) if s.title else p
+            main=s.select_one('.g-entry,.d-entry,main,article') or s
+            heads,body=parse_body(str(main))
+            can=s.find('link',rel='canonical');rob=s.find('meta',attrs={'name':'robots'})
+            return (p,title,heads,body,typ,can.get('href') if can else '',rob.get('content') if rob else '')
+          with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+            for p,f in [(p,pool.submit(crawl,p)) for p in missing]:
+              try:
+                p,title,heads,body,typ,can,rob=f.result();seen.add(p)
+                add(None,sites[p][0],title,body,typ,'indexed_sitemap',heads=heads)
+                if norm(can)!=p or 'noindex' in rob:errors.append({'url':sites[p][0],'seo':'canonical/noindex check','canonical':can,'robots':rob})
+              except Exception as e:errors.append({'url':sites[p][0],'error':repr(e)})
+          # Direct Bridge currently exposes at most 100 records per status.
+          draft_coverage={}
+          for status in ('draft','pending','future','private'):
+            try:
+              a=get(B+'/search-posts',{'search':'','status':status,'limit':100},H).json()['items']
+              draft_coverage[status]={'retrieved':len(a),'possibly_truncated':len(a)==100}
+              def draft(x):
+                row=get(B+'/post/'+str(x['id']),headers=H).json()
+                if row.get('id')!=x['id'] or row.get('status')!=status:raise RuntimeError('Record changed')
+                return row
+              with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+                for x,f in [(x,pool.submit(draft,x)) for x in a]:
+                  try:
+                    row=f.result()
+                    add(x['id'],S+'/wp-admin/post.php?post='+str(x['id'])+'&action=edit',row['title'],row['content'],'post_or_page',status,cat=row.get('categories',[]))
+                    if pages and pages[-1]['id']==x['id']:pages[-1]['slug']=row['slug']
+                  except Exception as e:errors.append({'draft_id':x['id'],'error':repr(e)})
+            except Exception as e:errors.append({'status':status,'error':repr(e)})
+          print('AUDIT_COVERAGE',json.dumps({'sitemap':len(sites),'sitemap_read':len(seen),'included':len(pages),'excluded':len(excluded_rows),'draft_coverage':draft_coverage,'errors':len(errors)},ensure_ascii=False),flush=True)
+          # Explicit intent label prevents blind merges based on common make, part or fault codes.
+          def intent(p):
+            t=tidy(p['title']+' '+p.get('slug','')+' '+p['url'])
+            tests=[('category',r'category|تصنيف'),('parts',r'parts |قطع غيار|فلتر|تيل|بوجيه|مساعد|حساس'),('dtc',r'\b[pbcu][0-9a-f]{4}\b|dtc|كود العطل'),('comparison',r'مقارنه| vs |الفرق بين|مقابل'),('used',r'مستعمل|used'),('maintenance',r'صيانه دوريه|جدول صيانه|maintenance schedule'),('service',r'مراكز|مركز|توكيل|service center|showroom|معارض'),('diagnosis',r'اسباب|اعراض|عطل|مشكل|تلف|تشخيص|diagnosis|fault|بتغيب|بيطلع'),('model',r'سعر|اسعار|مواصفات|مراجعه|price|specs|review|car reference')]
+            for label,pat in tests:
+              if re.search(pat,t):return label
+            return 'other'
+          for p in pages:p['intent']=intent(p)
+          titles=[focus(p['title']) for p in pages]
+          heads=[focus(p['title']+' '+p['headings'][:1800]) for p in pages]
+          bodies=[tidy(p['body'])[:16000] or 'emptybody' for p in pages]
+          T=linear_kernel(TfidfVectorizer(analyzer='char_wb',ngram_range=(3,5),min_df=2,sublinear_tf=True).fit_transform(titles))
+          Hm=linear_kernel(TfidfVectorizer(ngram_range=(1,2),min_df=2,max_df=.8,max_features=130000,sublinear_tf=True).fit_transform(heads))
+          Bm=linear_kernel(TfidfVectorizer(ngram_range=(1,2),min_df=2,max_df=.7,max_features=130000,sublinear_tf=True).fit_transform(bodies))
+          def mini(p):return {k:p.get(k) for k in ('id','url','slug','title','type','status','intent','words')}
+          exact=collections.defaultdict(list); bodyhash=collections.defaultdict(list); codegroups=collections.defaultdict(list)
+          for p in pages:
+            if tidy(p['title']):exact[tidy(p['title'])].append(mini(p))
+            if p['words']>=80:bodyhash[hashlib.sha256(tidy(p['body']).encode()).hexdigest()].append(mini(p))
+            for c in set(re.findall(r'\b[pbcu][0-9a-f]{4}\b',tidy(p['title']+' '+p['url']))):codegroups[c].append(mini(p))
+          exact={k:v for k,v in exact.items() if len(v)>1};bodyhash={k:v for k,v in bodyhash.items() if len(v)>1}
+          pairs=[]
+          for i,a in enumerate(pages):
+            for j in range(i+1,len(pages)):
+              b=pages[j];t,h,c=map(float,(T[i,j],Hm[i,j],Bm[i,j]))
+              score=.48*t+.32*h+.20*c
+              if not (t>=.68 or c>=.83 or (score>=.48 and (t>=.44 or h>=.52))):continue
+              # Two same templates for different SKUs/vehicles remain candidates, not auto-duplicates.
+              pairs.append({'score':round(score,3),'title':round(t,3),'headings':round(h,3),'body':round(c,3),'same_intent_label':a['intent']==b['intent'],'a':mini(a),'b':mini(b)})
+          pairs.sort(key=lambda p:(-p['score'],-p['body']))
+          report={'sitemap_total':len(sites),'sitemap_read':len(seen),'records_analyzed':len(pages),'excluded_saudi':excluded_rows,'draft_coverage':draft_coverage,'errors':errors,'exact_titles':exact,'exact_body':bodyhash,'candidates':pairs,'shared_dtc_codes':{k:v for k,v in codegroups.items() if len(v)>1},'inventory':[mini(p) for p in pages],'automatic_writes':False}
+          pathlib.Path('reports/audit.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),'utf8')
+          print('AUDIT_SUMMARY',json.dumps({'sitemap_total':len(sites),'sitemap_read':len(seen),'records_analyzed':len(pages),'excluded_saudi':len(excluded_rows),'draft_coverage':draft_coverage,'errors':errors[:12],'exact_title_groups':len(exact),'exact_body_groups':len(bodyhash),'pairs':len(pairs),'score_ge_075':sum(p['score']>=.75 for p in pairs),'score_ge_065':sum(p['score']>=.65 for p in pairs),'shared_dtc_groups':sum(len(v)>1 for v in codegroups.values())},ensure_ascii=False),flush=True)
+          print('EXACT_TITLE_GROUPS',json.dumps(exact,ensure_ascii=False)[:18000],flush=True)
+          print('EXACT_BODY_GROUPS',json.dumps(bodyhash,ensure_ascii=False)[:18000],flush=True)
+          print('TOP_PAIRS',json.dumps(pairs[:35],ensure_ascii=False)[:48000],flush=True)
+          print('DRAFT_COLLISIONS',json.dumps([p for p in pairs if p['a']['status']!='indexed_sitemap' or p['b']['status']!='indexed_sitemap'][:40],ensure_ascii=False)[:40000],flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a3tal-egypt-cross-section-intent-audit-20261207
+          path: reports/
+          retention-days: 90
