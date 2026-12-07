@@ -1,0 +1,186 @@
+name: A3tal Egypt - December price reconciliation and new model launch drafts
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/a3tal-egypt-december-prices-and-launches-20261207.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: a3tal-egypt-editorial-content-write
+  cancel-in-progress: false
+jobs:
+  editorial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      A3TAL_API_KEY: ${{ secrets.A3TAL_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update existing topical guides and prepare distinct news drafts
+        run: |
+          set -euo pipefail
+          pip install -q requests beautifulsoup4
+          mkdir -p reports
+          cat >reports/input.json <<'JSON'
+          {"updates":[{"slug":"اسعار-السيارات-الجديدة-في-مصر-2026","marker":"market-december","title":"تحديث 7 ديسمبر 2026: الطرازات الجديدة والأسعار المؤكدة","body":"<p>تضمنت بداية ديسمبر إطلاق طرازات جديدة وتأكيد أسعار أخرى. الجدول التالي إضافة محددة بتاريخ 7 ديسمبر؛ لا يعني إعادة التحقق من جميع أسعار الدليل السابق.</p><div style=\"overflow-x:auto\"><table><thead><tr><th>السيارة</th><th>السعر بالجنيه</th><th>المصدر والتاريخ</th></tr></thead><tbody><tr><td>جيلي EX2 2027</td><td>789,900–899,900</td><td><a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/7/3089934/\">7 ديسمبر</a></td></tr><tr><td>BYD Dolphin Surf</td><td>949,900</td><td><a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/7/3090456/\">7 ديسمبر</a></td></tr><tr><td>ديبال G318 2027</td><td>2,135,000–2,285,000</td><td><a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/3/3088097/\">3 ديسمبر</a> (لم يتغير)</td></tr><tr><td>أودي A5 2027</td><td>3,350,000–3,750,000</td><td><a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/2/3087855\">قائمة 1 ديسمبر</a></td></tr><tr><td>مرسيدس GLB 200</td><td>3,290,000–3,750,000</td><td><a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/6/3089792/\">6 ديسمبر</a></td></tr><tr><td>شيفروليه جرووف المجمعة محليًا</td><td>لم يُعلن السعر رسميًا</td><td><a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/6/3089738/\">6 ديسمبر</a></td></tr></tbody></table></div><p>كوبرا تيرامار 2027 تتوافر خلال عرض ديسمبر بفئتين بسعر 2,300,000 و2,400,000 جنيه حتى 30 ديسمبر حسب <a href=\"https://www.egy-car.com/cupra-terramar-2027-discounts\">إيجي كار، 7 ديسمبر</a>. هذا عرض مؤقت وليس تعديلًا دائمًا لقائمة السعر. عروض BYD التي اقتصرت على 4 ديسمبر لا تُعامل باعتبارها سارية اليوم.</p>","required":["949,900","3,350,000","3,290,000","لم يُعلن السعر رسميًا"]},{"slug":"geely-ex2-price-specs-review-egypt","marker":"ex2-december","title":"تأكيد أسعار جيلي EX2 موديل 2027 في 7 ديسمبر","body":"<p>أكدت قائمة الأسعار المنشورة في 7 ديسمبر استمرار سعر Pro عند 789,900 جنيه وMax عند 899,900 جنيه. وسجلت EX2 عدد 392 ترخيصًا في نوفمبر وفق بيانات التراخيص التي نقلتها التغطية؛ هذا مؤشر انتشار وليس حكمًا على الاعتمادية. المصدر: <a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/7/3089934/\">مصراوي، 7 ديسمبر 2026</a>. أسعار موديل 2026 المذكورة لاحقًا تخص القائمة التاريخية.</p>","required":["789,900","899,900","392"]}],"drafts":[{"slug":"audi-a5-2027-egypt-price-trims","title":"أودي A5 موديل 2027 في مصر: تبدأ من 3.35 مليون جنيه والفرق بين الفئتين","focus":"سعر أودي A5 2027 في مصر","meta":"سعر أودي A5 2027 في مصر بعد طرح ديسمبر: Advanced بـ3.35 مليون وS-Line بـ3.75 مليون جنيه، ومقارنة الفئتين قبل الشراء.","category":374,"pattern":"audi.{0,20}a5|a5.{0,20}audi|اودي.{0,20}a5|a5.{0,20}اودي","query":"أودي A5","body":"<p>بدأ بيع أودي A5 موديل 2027 في مصر وفق قائمة أسعار المصرية التجارية وأوتوموتيف السارية من 1 ديسمبر 2026. تبلغ Advanced نحو 3,350,000 جنيه، مقابل 3,750,000 جنيه لفئة S-Line، بفارق 400 ألف جنيه. هذا الفرق يجعل تجهيزات الفئة وليس اسمها وحده نقطة القرار الرئيسية.</p><h2>جدول أسعار أودي A5 الجديدة</h2><div style=\"overflow-x:auto\"><table><thead><tr><th>الفئة</th><th>السعر الرسمي بالجنيه</th><th>القوة المعلنة</th></tr></thead><tbody><tr><td>Advanced</td><td>3,350,000</td><td>198 حصانًا</td></tr><tr><td>S-Line</td><td>3,750,000</td><td>198 حصانًا</td></tr></tbody></table></div><p>المصدر قائمة 1 ديسمبر، بحسب وكالة أنباء الشرق الأوسط وجريدة المال. الفئة الثانية أغلى بنحو 11.9% من الأولى. لا تفترض أن الزيادة تعني محركًا أقوى؛ القوة المنشورة للفئتين واحدة.</p><h2>هل موديل 2027 أوفر من 2026؟</h2><p>ذكرت تغطية شيفت أن أسعار 2027 أقل من أسعار موديل 2026 السابق بمبالغ تراوحت من 100 إلى 200 ألف جنيه. عند المقارنة مع مخزون سنة سابقة، اطلب السعر النهائي ومطابقة التجهيزات وتاريخ الإنتاج والضمان بدل الاكتفاء بفارق سنة الموديل.</p><h2>Advanced أم S-Line؟</h2><p>اطلب قائمة تجهيزات محلية للفئتين، خاصة أنظمة مساعدة السائق ونوع التعليق والجنوط والمقاعد والإضاءة. قد يفضل المشتري الذي يعتمد على السيارة في التنقل اليومي فئة أقل سعرًا، بينما يحتاج من يريد تجهيزات إضافية إلى التحقق من أن الفئة الأعلى تتضمنها بالفعل. لا نضع قائمة تجهيزات مفترضة من السوق الأوروبي على نسخة مصر.</p><h2>الموقع السعري بين أودي Q3 وA6</h2><p>تبدأ Q3 موديل 2027 من 2,850,000 جنيه، بينما تبدأ A6 موديل 2026 من 4,749,000 جنيه وفق القائمة نفسها. لذلك تقع A5 بينهما سعريًا، لكن اختيار السيدان أو SUV يختلف حسب المساحة المطلوبة والاستخدام. لا يكفي السعر وحده للمقارنة بين سيارات ذات هياكل مختلفة.</p><h2>الضمان وتكلفة الشراء</h2><p>تشير القائمة إلى ضمان خمس سنوات أو 150 ألف كيلومتر أيهما أقرب. تأكد من الاستثناءات، وجدول الصيانة، ومواعيد التسليم، وسعر التأمين، وأي إضافات اختيارية قبل الحجز. احصل على عرض يحدد الفئة وسنة الموديل والسعر النهائي.</p><p>راجع <a href=\"https://a3tal.com/cars/\">دليل السيارات والأسعار في مصر</a> للمقارنة. مصادر الأسعار: <a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/2/3087855\">مصراوي، 2 ديسمبر 2026</a>، و<a href=\"https://almalnews.com/2150938/\">جريدة المال، 1 ديسمبر 2026</a>. تاريخ التحقق: 7 ديسمبر 2026.</p>"},{"slug":"mercedes-glb-new-generation-200-250-electric-egypt-price","title":"مرسيدس GLB الجديدة في مصر: سعر GLB 200 والفرق عن النسخة الكهربائية GLB 250+","focus":"سعر مرسيدس GLB الجديدة في مصر","meta":"مرسيدس GLB الجيل الجديد في مصر: أسعار GLB 200 من 3.29 مليون جنيه وخيارات البنزين والهجين الخفيف والكهرباء، ومقارنة قبل الشراء.","category":374,"pattern":"\\bglb\\b|جي ال بي|جي إل بي","query":"GLB","body":"<p>طرحت مرسيدس بنز إيجيبت الجيل الثاني من GLB في السوق المصري بنسخة GLB 200 ذات محرك البنزين المدعوم بنظام هجين خفيف، ونسخة GLB 250+ الكهربائية. يبدأ سعر GLB 200 من 3,290,000 جنيه وفق إعلان الأسعار المنشور في 6 ديسمبر 2026، وتبلغ الفئة الأعلى 3,750,000 جنيه. تستهدف السيارة العائلات التي تحتاج حتى سبعة مقاعد ضمن الفئة الفاخرة.</p><h2>أسعار GLB 200 الجديدة</h2><div style=\"overflow-x:auto\"><table><thead><tr><th>الفئة</th><th>السعر بالجنيه</th></tr></thead><tbody><tr><td>Progressive</td><td>3,290,000</td></tr><tr><td>الفئة الأعلى تجهيزًا</td><td>3,750,000</td></tr></tbody></table></div><p>الفارق 460 ألف جنيه. لم نعتمد اسمًا تجاريًا للفئة الأعلى دون قائمة محلية كاملة. اسأل الوكيل عن تفاصيل التجهيزات والسعر النهائي ووجود الصف الثالث ضمن الفئة المطلوبة.</p><h2>محرك GLB 200: ماذا يعني النظام الهجين الخفيف؟</h2><p>تستخدم السيارة محرك بنزين بقوة معلنة 163 حصانًا وعزم 270 نيوتن متر، بمساندة نظام 48 فولت. وتبلغ قيمة التسارع المعلنة من صفر إلى 100 كم/س 9.3 ثانية. الهجين الخفيف ليس سيارة كهربائية قابلة للشحن؛ دوره مساندة المحرك وإدارة الطاقة وفق التصميم، وليس توفير مدى كهربائي مستقل مماثل لنسخة GLB 250+.</p><h2>GLB 200 أم GLB 250+ الكهربائية؟</h2><p>إذا كنت تسافر كثيرًا ولا تملك مكان شحن ثابتًا، قارن سهولة التزود بالوقود وتكاليفه بخطة الشحن. أما إذا أمكن تركيب شاحن مناسب، فقد تكون النسخة الكهربائية اختيارًا عمليًا بعد حساب المدى وتوافر الخدمة. راجع <a href=\"https://a3tal.com/electric-car-charging-egypt/\">دليل شحن السيارات الكهربائية في مصر</a> قبل اتخاذ القرار. لا تعتمد سعر النسخة الكهربائية دون قائمة مؤكدة للفئة المحلية.</p><h2>هل السبعة مقاعد مناسبة للعائلة؟</h2><p>اختبر المساحة في الصف الثالث بنفسك، مع ركاب بالحجم الذي سيستخدمه، وراجع سعة الصندوق عند رفع المقاعد. اطلب تثبيت تجهيزات الأمان ومواقع تثبيت مقاعد الأطفال ووسائل التهوية ضمن عرض السيارة الفعلي.</p><h2>قبل الحجز</h2><p>قارن تكلفة التأمين والصيانة والضمان بين منظومتي الدفع، وتأكد من توافر خدمة معتمدة للنسخة التي ستشتريها. راجع <a href=\"https://a3tal.com/service-centers/\">دليل مراكز الخدمة</a> و<a href=\"https://a3tal.com/cars/\">أسعار السيارات في مصر</a>.</p><p>المصادر: <a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/6/3089792/\">مصراوي، 6 ديسمبر 2026</a>، <a href=\"https://www.almasryalyoum.com/news/details/4427379\">المصري اليوم، 3 ديسمبر</a>، <a href=\"https://www.egyptautomotive.com/archives/1231725\">Egypt Automotive، 1 ديسمبر</a>. التحقق في 7 ديسمبر 2026.</p>"},{"slug":"byd-dolphin-surf-electric-egypt-price-charging","title":"BYD دولفين سيرف في مصر بسعر 949,900 جنيه: البطارية والمدى والشحن قبل الشراء","focus":"سعر BYD Dolphin Surf في مصر","meta":"سعر BYD Dolphin Surf الكهربائية في مصر 949,900 جنيه في ديسمبر 2026، وبطارية 38.88 كيلوواط ساعة ومدى 300 كم WLTP وتفاصيل الشحن.","category":374,"pattern":"dolphin.{0,8}surf|دولفين.{0,8}(سيرف|سرف)","query":"Dolphin Surf","body":"<p>تبلغ تكلفة شراء BYD Dolphin Surf في مصر 949,900 جنيه وفق السعر الرسمي المنشور يوم 7 ديسمبر 2026، بفئة واحدة. هي هاتشباك كهربائية مخصصة أساسًا للاستخدام اليومي، ويجب عدم الخلط بين هذا السعر وعرض يوم 4 ديسمبر الذي استمر 24 ساعة فقط.</p><h2>المواصفات المصرية المنشورة</h2><div style=\"overflow-x:auto\"><table><thead><tr><th>البند</th><th>القيمة</th></tr></thead><tbody><tr><td>البطارية</td><td>Blade LFP، سعة 38.88 كيلوواط ساعة</td></tr><tr><td>المحرك</td><td>75 حصانًا، 135 نيوتن متر</td></tr><tr><td>الدفع</td><td>أمامي</td></tr><tr><td>المدى المعلن</td><td>300 كم WLTP</td></tr><tr><td>الشحن AC / DC</td><td>6.6 / 40 كيلوواط</td></tr><tr><td>سعة الصندوق</td><td>230 لترًا</td></tr></tbody></table></div><h2>كم يستغرق الشحن فعليًا؟</h2><p>الانتقال من 30% إلى 80% يعادل نظريًا نحو 19.44 كيلوواط ساعة من سعة البطارية الاسمية. تشير المواصفات المنشورة إلى نصف ساعة تقريبًا بالشحن السريع في ظروف مناسبة. أما زمن الشحن المنزلي فيعتمد على قدرة الشاحن المتاحة وحدود السيارة وفاقد الشحن. راجع <a href=\"https://a3tal.com/electric-car-charging-egypt/\">محطات الشحن والتعريفة والشحن المنزلي في مصر</a> قبل شراء السيارة، ولا تفترض أن قدرة الشحن القصوى ثابتة طوال الجلسة.</p><h2>مقارنة السعر مع جيلي EX2</h2><p>جيلي EX2 موديل 2027 تبدأ من 789,900 جنيه لفئة Pro وتصل إلى 899,900 جنيه لفئة Max؛ دولفين سيرف أعلى من Max بـ50 ألف جنيه. قارن الأبعاد وتجهيزات الأمان وشروط ضمان البطارية، ولا تقارن 300 كم WLTP بدلالة رقم NEDC مباشرة لاختلاف معيار القياس. اقرأ <a href=\"https://a3tal.com/geely-ex2-price-specs-review-egypt/\">دليل جيلي EX2</a>.</p><h2>لمن تناسب السيارة؟</h2><p>تناسب من يحتاج سيارة صغيرة ويستطيع ترتيب الشحن في المنزل أو العمل، مع رحلات يومية تناسب المدى المتاح فعليًا. أما السفر المتكرر لمسافات طويلة فيحتاج تخطيطًا لمواقع الشواحن وتوافرها، ولا يكفي رقم المدى المعلن وحده. اختبر وضعية الجلوس والمساحة الخلفية مع احتياجاتك الحقيقية.</p><h2>ما الذي يجب التأكد منه قبل الشراء؟</h2><p>احصل على سعر مكتوب حديث، ومواصفات نسخة مصر، وضمان البطارية والمحرك، وتأكيد نوع منفذ الشحن والشاحن المرفق، ومركز خدمة مؤهل. اطلب تجربة قيادة وفحص حالة السيارة قبل الاستلام.</p><p>المصادر: <a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/7/3090456/\">مصراوي، 7 ديسمبر 2026</a> و<a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/4/3088832/\">عرض 4 ديسمبر المحدود لمدة 24 ساعة</a>. السعر مرجعي ولا يمثل عرضًا مستمرًا منتهيًا.</p>"},{"slug":"egypt-new-car-registrations-november-2026-mg-nissan","title":"إم جي تتفوق على نيسان بـ27 سيارة فقط: قراءة في تراخيص الملاكي بمصر في نوفمبر 2026","focus":"تراخيص السيارات الملاكي نوفمبر 2026","meta":"إم جي تتصدر تراخيص الملاكي في نوفمبر 2026 بـ1976 سيارة مقابل 1949 لنيسان و1597 لشيري، وما تعنيه الأرقام للمشتري.","pattern":"(registrations|licenses|تراخيص).{0,45}(november|نوفمبر).{0,12}2026|(november|نوفمبر).{0,12}2026.{0,45}(registrations|تراخيص)","query":"تراخيص السيارات نوفمبر 2026","body":"<p>استعادت إم جي صدارة تراخيص السيارات الملاكي الجديدة في مصر خلال نوفمبر 2026 بتسجيل 1,976 سيارة، مقابل 1,949 لنيسان، أي بفارق 27 سيارة فقط. وجاءت شيري ثالثة بـ1,597 سيارة، وفق بيانات المجمعة المصرية للتأمين الإلزامي المنشورة في الأهرام ومصراوي خلال الأيام الأولى من ديسمبر.</p><h2>الأرقام الثلاثة الأولى في نوفمبر</h2><div style=\"overflow-x:auto\"><table><thead><tr><th>العلامة</th><th>تراخيص الملاكي</th></tr></thead><tbody><tr><td>MG</td><td>1,976</td></tr><tr><td>نيسان</td><td>1,949</td></tr><tr><td>شيري</td><td>1,597</td></tr></tbody></table></div><p>الفارق بين المركزين الأول والثاني لا يتجاوز 1.4% تقريبًا من عدد تراخيص نيسان. لذلك تعكس النتيجة منافسة متقاربة خلال شهر واحد، ولا تكفي للحكم على أداء العام بأكمله.</p><h2>لماذا تختلف صدارة الملاكي عن إجمالي المركبات؟</h2><p>توضح الأهرام أوتو أن شيفروليه تقدمت في ترتيب المركبات الإجمالي، بينما تقدمت إم جي في سيارات الركوب. تشمل السوق فئات أخرى مثل النقل، ولذلك لا يمكن أخذ ترتيب المركبات كله وتقديمه باعتباره ترتيب الملاكي. كذلك لا تساوي التراخيص بالضرورة مبيعات الوكلاء المحاسبية خلال الفترة نفسها، إذ قد يختلف توقيت التسليم والترخيص.</p><h2>ماذا يستفيد المشتري من الأرقام؟</h2><p>انتشار العلامة مؤشر يستحق الدراسة عند الشراء، لكنه ليس شهادة على الاعتمادية أو سعر إعادة البيع. ابحث عن عدد مراكز الخدمة التي تخدم موديلك، وتوافر القطع الشائعة، ومدة الانتظار، وشروط الضمان. كما أن توزيع التراخيص على طرازات مختلفة قد يخفي فروقًا كبيرة في انتشار كل موديل على حدة.</p><h2>هل تتغير الأسعار بسبب هذه النتيجة؟</h2><p>لا يمكن استنتاج اتجاه أسعار ديسمبر من ترتيب نوفمبر وحده. توجد عروض موسمية متغيرة؛ قارن الأسعار المعلنة ومصاريف التمويل والتسليم قبل الاختيار، ولا تعتمد على توقع تخفيض غير معلن. راجع <a href=\"https://a3tal.com/cars/\">دليل السيارات والأسعار</a> و<a href=\"https://a3tal.com/service-centers/\">دليل مراكز الخدمة</a> و<a href=\"https://a3tal.com/parts/\">كتالوج قطع الغيار</a> للتحقق من بيانات السيارة التي تفكر في اقتنائها.</p><h2>مصادر الأرقام</h2><p><a href=\"https://auto.ahram.org.eg/News/134645.aspx\">الأهرام أوتو: ترتيب التراخيص، 4 ديسمبر 2026</a>، و<a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/5/3089270\">مصراوي، 5 ديسمبر 2026</a>، و<a href=\"https://almalnews.com/2151667/\">جريدة المال، 5 ديسمبر 2026</a>. يخص التحليل تراخيص الملاكي في نوفمبر وليس إجمالي المبيعات السنوية.</p>","category":2790}]}
+          JSON
+          python3 -u - <<'PY'
+          import os,json,requests,re,html,urllib.parse,pathlib,xml.etree.ElementTree as ET
+          from bs4 import BeautifulSoup
+          S='https://a3tal.com';B=S+'/wp-json/a3tal-direct/v1';H={'X-A3tal-Key':os.environ['A3TAL_API_KEY'],'Authorization':'Bearer '+os.environ['A3TAL_API_KEY'],'Accept':'application/json'}
+          data=json.loads(pathlib.Path('reports/input.json').read_text())
+          def bridge(p,b=None,params=None):
+            r=requests.request('GET' if b is None else 'POST',B+p,headers=H,json=b,params=params,timeout=65);r.raise_for_status();j=r.json()
+            if j.get('ok') is False:raise RuntimeError('Bridge rejected '+p)
+            return j
+          def public(p,params=None):
+            r=requests.get(S+p,params=params,timeout=35);r.raise_for_status();return r.json()
+          def norm(u):return urllib.parse.unquote(u or '').rstrip('/')
+          def live(path):
+            r=requests.get(S+path,params={'hot_qa':'20261207'},timeout=35,allow_redirects=False);r.raise_for_status()
+            if r.status_code!=200:raise RuntimeError('Not direct HTTP 200 '+path)
+            soup=BeautifulSoup(r.text,'html.parser');can=soup.find('link',rel='canonical');rob=soup.find('meta',attrs={'name':'robots'})
+            if not can or norm(can.get('href'))!=norm(S+path) or (rob and 'noindex' in rob.get('content','')):raise RuntimeError('SEO preflight '+path)
+            return soup
+          def seo(s):
+            og=s.find('meta',property='og:image');return (s.title.get_text(' ',strip=True),s.find('h1').get_text(' ',strip=True),og.get('content') if og else None)
+          def getpost(slug):
+            a=public('/wp-json/wp/v2/posts',{'slug':slug,'_fields':'id,slug,status,link,featured_media'})
+            if len(a)!=1:raise RuntimeError('Ambiguous post '+slug)
+            x=bridge('/post/'+str(a[0]['id']))
+            if norm(x['slug'])!=norm(slug) or x['type']!='post' or x['status']!='publish' or not x.get('featured_media'):raise RuntimeError('Identity mismatch '+slug)
+            return x
+          results=[]
+          for p in data['updates']:
+            path='/'+p['slug']+'/';mark='a3tal-dec7-2026-'+p['marker']
+            try:
+              before=live(path);old=getpost(p['slug']);orig=old['content']
+              if mark in orig:results.append({'url':S+path,'state':'already_updated'});continue
+              if p['marker']=='ex2-december':
+                # Correct the misleading older decision-summary price without erasing its historical table.
+                prev='الأسعار المرجعية لفئات EX2 المصرية في القوائم المنشورة نحو 749,900 جنيه لـPro و849,900 جنيه لـMax، أي فرق 100 ألف جنيه.'
+                repl='سعر موديل 2027 الموثق في 7 ديسمبر هو 789,900 جنيه لـPro و899,900 جنيه لـMax، أي فرق 110 آلاف جنيه. أرقام موديل 2026 الواردة في الجدول أدناه تاريخية.'
+                if orig.count(prev)==1:orig=orig.replace(prev,repl,1)
+                else:print('EX2_SUMMARY_FORMAT_REQUIRES_REVIEW',flush=True)
+              body='<section id="'+mark+'"><h2>'+html.escape(p['title'])+'</h2>'+p['body']+'</section>\n'+orig
+              if len(re.findall(r'<img\b',orig,re.I))!=len(re.findall(r'<img\b',body,re.I)):raise RuntimeError('Media count changed')
+              pathlib.Path('reports',str(old['id'])+'-before.json').write_text(json.dumps(old,ensure_ascii=False,indent=2))
+              bridge('/update-post',{'id':old['id'],'expected_modified_gmt':old['modified_gmt'],'content':body})
+              after=bridge('/post/'+str(old['id']))
+              for k in ('id','slug','status','featured_media','title','type','categories'):
+                if after.get(k)!=old.get(k):raise RuntimeError('Identity changed '+k)
+              if mark not in after['content'] or not all(x in after['content'] for x in p['required']):raise RuntimeError('Readback failed')
+              results.append({'url':S+path,'id':old['id'],'state':'saved','mark':mark,'seo':seo(before),'required':p['required']})
+              print('OFFER_SAVED',p['slug'],flush=True)
+            except Exception as e:
+              results.append({'url':S+path,'state':'not_confirmed','reason':repr(e)});print('OFFER_SKIPPED',p['slug'],repr(e),flush=True)
+          if any(x['state']=='saved' for x in results):bridge('/admin',{'op':'cache_flush'})
+          for x in results:
+            if x['state']!='saved':continue
+            try:
+              soup=live(x['url'][len(S):]);block=soup.find(id=x['mark'])
+              if not block or not all(v in block.get_text(' ',strip=True) for v in x['required']) or seo(soup)!=x['seo']:raise RuntimeError('Public QA not confirmed')
+              x['state']='public_verified';print('OFFER_PUBLIC_VERIFIED',x['url'],flush=True)
+            except Exception as e:x['state']='public_qa_pending';x['reason']=repr(e)
+          # Repair exact model price metadata on the existing Arrizo 6 GT record, preserve its URL/index state.
+          def card_meta(pid,key):
+            return str(bridge('/admin',params={'op':'post_meta','post_id':pid,'key':key})['result'].get(key,'') or '').strip()
+          try:
+            slug='chery-arrizo-6-gt-egypt'; path='/cars/'+slug+'/'
+            a=public('/wp-json/wp/v2/a3tal-cars',{'slug':slug,'_fields':'id,slug,status,link,featured_media'})
+            if len(a)!=1:raise RuntimeError('Car record not unique')
+            old=bridge('/post/'+str(a[0]['id']));pid=old['id']
+            if old['type']!='a3_car' or old['slug']!=slug or old['status']!='publish':raise RuntimeError('Wrong model record')
+            mn=card_meta(pid,'_a3_price_min');mx=card_meta(pid,'_a3_price_max')
+            print('ARRIZO_CARD_BEFORE',pid,mn,mx,flush=True)
+            if mn not in ('899000','915000') or mx not in ('','0','899000','915000','999000','1015000'):raise RuntimeError('Unexpected model price drift')
+            raw=requests.get(S+path,timeout=35);raw.raise_for_status();s0=BeautifulSoup(raw.text,'html.parser')
+            can0=s0.find('link',rel='canonical');rob0=s0.find('meta',attrs={'name':'robots'});og0=s0.find('meta',property='og:image')
+            def seo_card(s):
+              return [s.find('link',rel='canonical').get('href'),s.find('meta',attrs={'name':'robots'}).get('content'),s.find('meta',property='og:image').get('content')]
+            saved=seo_card(s0)
+            pathlib.Path('reports',str(pid)+'-before.json').write_text(json.dumps({'record':old,'min':mn,'max':mx},ensure_ascii=False,indent=2))
+            def swap(t):
+              for aa,bb in [('899,000','915,000'),('899 ألف','915 ألف'),('999,000','1,015,000'),('وفق قائمة شيري الرسمية أثناء مراجعة 9 أكتوبر 2026','وفق السعر الابتدائي المنشور لدى شيري مصر، مراجعة 7 ديسمبر 2026'),('عند مراجعة 9 أكتوبر 2026','عند مراجعة 7 ديسمبر 2026')]:t=t.replace(aa,bb)
+              return t
+            body=swap(old['content']);excerpt=swap(old.get('excerpt') or '')
+            if 'a3tal-arrizo-model-dec7' not in body:
+              body='<p id="a3tal-arrizo-model-dec7">السعر المرجعي لموديل 2027 يبدأ من 915,000 جنيه وفق <a href="https://www.chery-eg.com/">شيري مصر</a>، وتبلغ Luxury 1,015,000 جنيه وفق قائمة الفئات المنشورة. عرض استرداد 36,000 جنيه حتى 31 ديسمبر مؤقت؛ <a href="https://a3tal.com/chery-arrizo-6-gt-price-specs-egypt/">تفاصيل الأسعار والفئات والعرض</a>. تاريخ التحقق: 7 ديسمبر 2026.</p>\n'+body
+            changes={'id':pid,'expected_modified_gmt':old['modified_gmt'],'content':body,'excerpt':excerpt}
+            m={}
+            for key in ('_yoast_wpseo_title','_yoast_wpseo_metadesc','_yoast_wpseo_opengraph-title','_yoast_wpseo_opengraph-description','_yoast_wpseo_twitter-title','_yoast_wpseo_twitter-description'):
+              v=card_meta(pid,key)
+              if v and swap(v)!=v:m[key]=swap(v)
+            if m:changes['meta']=m
+            bridge('/update-post',changes)
+            newmin='915000';newmax='1015000'
+            bridge('/admin',{'op':'platform_entity_upsert','id':pid,'type':'a3_car','slug':slug,'title':old['title'],'status':'publish','meta':{'_a3_price_min':newmin,'_a3_price_max':newmax,'_a3_source_checked_at':'2026-12-07'},'confirm':True,'dangerous':True})
+            after=bridge('/post/'+str(pid))
+            for key in ('id','slug','type','status','featured_media','title'):assert old.get(key)==after.get(key),key
+            assert card_meta(pid,'_a3_price_min')==newmin and card_meta(pid,'_a3_price_max')==newmax
+            assert 'a3tal-arrizo-model-dec7' in after['content']
+            bridge('/admin',{'op':'cache_flush'})
+            q=requests.get(S+path,params={'qa':'20261207'},timeout=35);q.raise_for_status();s1=BeautifulSoup(q.text,'html.parser')
+            assert seo_card(s1)==saved,'SEO identity changed'
+            text=s1.get_text(' ',strip=True)
+            assert '915,000' in text and '1,015,000' in text
+            results.append({'url':S+path,'id':pid,'state':'public_verified','prices':[915000,1015000]})
+            print('ARRIZO_CARD_PUBLIC_VERIFIED',pid,flush=True)
+          except Exception as e:
+            results.append({'url':S+'/cars/chery-arrizo-6-gt-egypt/','state':'not_confirmed','reason':repr(e)})
+            print('ARRIZO_CARD_UNCONFIRMED',repr(e),flush=True)
+          # Comprehensive title/slug and sitemap check before any new editorial record.
+          def sitemap(u):
+            r=requests.get(u,timeout=35);r.raise_for_status()
+            return [n.text for node in ET.fromstring(r.content) for n in node if n.tag.rsplit('}',1)[-1]=='loc' and n.text]
+          index=sitemap(S+'/sitemap_index.xml');urls=set()
+          for u in index:
+            if u.startswith(S+'/') and '/ksa/' not in u:urls.update(sitemap(u))
+          if len(urls)<800:raise RuntimeError('Incomplete sitemap')
+          inventory=[]
+          for typ in ('posts','pages'):
+            for page in range(1,25):
+              r=requests.get(S+'/wp-json/wp/v2/'+typ,params={'per_page':100,'page':page,'_fields':'id,slug,title,link'},timeout=35)
+              if r.status_code==400 and page>1:break
+              r.raise_for_status();a=r.json();inventory+=a
+              if len(a)<100:break
+          if len(inventory)<600:raise RuntimeError('Incomplete title inventory')
+          print('INVENTORY',len(urls),len(inventory),flush=True)
+          cats=public('/wp-json/wp/v2/categories',{'per_page':100,'_fields':'id,name,slug'})
+          def clean(t):return html.unescape(urllib.parse.unquote(t)).replace('أ','ا').replace('إ','ا').replace('آ','ا')
+          for p in data['drafts']:
+            try:
+              pattern=re.compile(clean(p['pattern']),re.I)
+              matches=[x['link'] for x in inventory if pattern.search(clean(x['slug'])) or pattern.search(clean(x['title']['rendered']))]
+              matches+= [u for u in urls if pattern.search(clean(u))]
+              private=bridge('/search-posts',params={'search':p['query'],'status':'any','limit':100})['items']
+              matches+= [str(x['id'])+' '+x['title'] for x in private if pattern.search(clean(x['slug'])) or pattern.search(clean(x['title']))]
+              if matches:
+                results.append({'slug':p['slug'],'state':'overlap_review','matches':list(dict.fromkeys(matches))[:15]});print('OVERLAP',p['slug'],matches[:10],flush=True);continue
+              cat=p.get('category')
+              if cat is None:
+                opts=[c for c in cats if clean(c['name'])==clean(p['categoryName'])]
+                if len(opts)!=1:
+                  results.append({'slug':p['slug'],'state':'category_pending','available_categories':[(c['id'],c['name']) for c in cats]});print('CATEGORY_PENDING',p['slug'],flush=True);continue
+                cat=opts[0]['id']
+              category=public('/wp-json/wp/v2/categories/'+str(cat),{'_fields':'id,name'})
+              assert category['id']==cat
+              for a in BeautifulSoup(p['body'],'html.parser').select('a[href]'):
+                u=a['href']
+                if u.startswith(S+'/'):live(u[len(S):])
+              payload={'type':'post','status':'draft','slug':p['slug'],'title':p['title'],'content':p['body'],'excerpt':p['meta'],'categories':[cat],'meta':{'_yoast_wpseo_title':p['title'],'_yoast_wpseo_metadesc':p['meta'],'_yoast_wpseo_focuskw':p['focus'],'_yoast_wpseo_canonical':S+'/'+p['slug']+'/'}}
+              out=bridge('/create-post',payload);after=bridge('/post/'+str(out['id']))
+              if after['status']!='draft' or after['slug']!=p['slug'] or len(after['content'])<2000:raise RuntimeError('Draft not verified')
+              results.append({'slug':p['slug'],'id':after['id'],'state':'draft_verified','edit':S+'/wp-admin/post.php?post='+str(after['id'])+'&action=edit','category':category['name']})
+              print('NEWS_DRAFT_VERIFIED',p['slug'],after['id'],flush=True)
+            except Exception as e:results.append({'slug':p['slug'],'state':'blocked','reason':repr(e)});print('NEWS_DRAFT_BLOCKED',p['slug'],repr(e),flush=True)
+          pathlib.Path('reports/results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
+          print('HOT_TOPICS_RESULT',json.dumps(results,ensure_ascii=False),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: december7-market-launches
+          path: reports/
+          retention-days: 90
