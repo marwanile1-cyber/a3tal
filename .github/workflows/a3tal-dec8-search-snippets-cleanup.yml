@@ -1,0 +1,102 @@
+name: A3tal Egypt - reconcile outdated snippets and price prose
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/a3tal-dec8-search-snippets-cleanup.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: a3tal-egypt-editorial-content-write
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      A3TAL_API_KEY: ${{ secrets.A3TAL_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply exact guarded editorial improvements and Yoast descriptions
+        run: |
+          set -euo pipefail
+          pip install -q requests beautifulsoup4
+          mkdir -p reports
+          cat >reports/targets.json <<'JSON'
+          [{"id":86925,"slug":"chery-tiggo-7-pro-max-2027-egypt-price","mark":"a3tal-dec8-2026-tiggo7max","desc":"سعر شيري تيجو 7 برو ماكس 2027 في مصر بعد كاش باك ديسمبر: Comfort بـ1,250,000 وLuxury بـ1,360,000 جنيه حتى 31 ديسمبر، مع مقارنة الفئات.","rules":[["لو بتدور على SUV عائلية جديدة في مصر بميزانية أقل من مليون ونص جنيه","شيري تيجو 7 برو ماكس من الخيارات العائلية المستوردة ضمن ميزانية أقل من مليون ونصف جنيه. المقارنة التالية توضح التجهيزات والفرق بين الفئتين، مع فصل عرض ديسمبر عن قائمة نوفمبر."],["الفرق بين الفئتين 100 ألف جنيه بالظبط","كان الفرق بين الفئتين في قائمة نوفمبر 100 ألف جنيه، وأصبح 110 آلاف جنيه بعد استرداد ديسمبر. المحرك والناقل والتجهيزات الأساسية هي محور المقارنة."],["الفرق بين Comfort وLuxury: المئة ألف جنيه بتجيب إيه؟","الفرق بين Comfort وLuxury: ماذا تضيف الفئة الأعلى؟"],["الأسعار من قائمة جي بي أوتو لشهر نوفمبر 2026، وثابتة من غير زيادة","أسعار الجدول أعلاه من قائمة نوفمبر 2026 قبل عرض ديسمبر؛ أما صافي العرض الحالي فموضح في بداية المقال."]]},{"id":86305,"slug":"jetour-t1-vs-tiggo-7-pro-max-vs-kgm-torres-egypt","mark":"a3tal-dec8-threeway-offers","desc":"مقارنة جيتور T1 وشيري تيجو 7 برو ماكس وKGM توريس 2027 في مصر، مع أسعار نوفمبر وعروض ديسمبر وتفاوت المحركات والتجهيزات وتكلفة الشراء.","rules":[["قبل ما ندخل في التفاصيل، نقطة مهمة عن الأسعار","الأسعار المرجعية في الجدول ترجع إلى قوائم أكتوبر ونوفمبر 2026. خلال عرض ديسمبر يصبح صافي سعر شيري 1,250,000 أو 1,360,000 جنيه حسب الفئة. لا يمكن حساب فرق التعاقد النهائي مع جيتور قبل معرفة الخصم الفعلي على T1، ولا مع توريس قبل تأكيد سعر تسليمها."],["الخلاصة السعرية باختصار: بميزانية 1.7 مليون جنيه","وفق القائمة المرجعية، فإن ميزانية 1.7 مليون جنيه كانت تكفي لفئة توريس Comfort أو جيتور T1 بسعر الإطلاق، أو تيجو 7 برو ماكس Luxury. بعد الكاش باك المعلن لشيري، يتبقى نظريًا 340 ألف جنيه من هذه الميزانية عند اختيار Luxury، قبل الرسوم أو التمويل. قارن عروض التسليم الحالية بدل الاعتماد على الفروق التاريخية."]]},{"id":80189,"slug":"اسعار-السيارات-الجديدة-في-مصر-2026","mark":"a3tal-dec8-main-price-offers","desc":"دليل أسعار السيارات الجديدة والزيرو في مصر حسب الميزانية، مع قوائم موديلات 2026 و2027 وعروض شيري المؤقتة حتى 31 ديسمبر وتواريخ رصد الأسعار.","rules":[]}]
+          JSON
+          python3 -u - <<'PY'
+          import os,json,requests,re,pathlib,urllib.parse,html
+          from bs4 import BeautifulSoup
+          S='https://a3tal.com'; A=S+'/wp-json/a3tal-direct/v1'
+          H={'X-A3tal-Key':os.environ['A3TAL_API_KEY'],'Authorization':'Bearer '+os.environ['A3TAL_API_KEY'],'Accept':'application/json'}
+          def api(p,d=None):
+            r=requests.request('GET' if d is None else 'POST',A+p,headers=H,json=d,timeout=60);r.raise_for_status();j=r.json()
+            if j.get('ok') is False:raise RuntimeError('Bridge rejected')
+            return j
+          def norm(u):return urllib.parse.unquote(u or '').rstrip('/')
+          def public(slug):
+            u=S+'/'+slug+'/'
+            r=requests.get(u,params={'qa':'dec8-snippets-final'},timeout=35,allow_redirects=False)
+            if r.status_code!=200:raise RuntimeError('Public HTTP '+str(r.status_code))
+            s=BeautifulSoup(r.text,'html.parser');c=s.find('link',rel='canonical');og=s.find('meta',property='og:image');rob=s.find('meta',attrs={'name':'robots'})
+            if not c or norm(c.get('href'))!=norm(u) or not og or not og.get('content') or (rob and 'noindex' in rob.get('content','')):raise RuntimeError('SEO preflight')
+            return s,(norm(c['href']),og['content'],s.title.get_text(strip=True),s.h1.get_text(strip=True))
+          results=[]
+          for t in json.loads(pathlib.Path('reports/targets.json').read_text()):
+            x={'id':t['id'],'slug':t['slug']}
+            try:
+              s,seo=public(t['slug']);old=api('/post/'+str(t['id']))
+              if old['id']!=t['id'] or norm(old['slug'])!=norm(t['slug']) or old['status']!='publish' or not old.get('featured_media') or old['type']!='post':raise RuntimeError('Identity guard')
+              orig=old['content']
+              if t['mark'] not in orig:raise RuntimeError('Earlier verified offer absent')
+              soup=BeautifulSoup(orig,'html.parser');changed=[]
+              for prefix,replace in t['rules']:
+                for tag in soup.find_all(['p','h2','h3']):
+                  text=tag.get_text(' ',strip=True)
+                  if not text.startswith(prefix) or tag.find(['img','table','iframe']):continue
+                  # Preserve existing links; append them only when they were present in the replaced paragraph.
+                  anchors=[str(a) for a in tag.select('a[href]')]
+                  tag.clear();tag.append(replace)
+                  if anchors:
+                    tag.append(' اقرأ أيضًا: ')
+                    for i,a in enumerate(anchors):
+                      if i:tag.append('، ')
+                      tag.append(BeautifulSoup(a,'html.parser'))
+                  changed.append(prefix)
+                  break
+              # Keep tables dated; don't claim old historical list prices are current.
+              if t['id']==80189:
+                for th in soup.find_all('th'):
+                  if th.get_text(strip=True)=='السعر الحالي':
+                    th.string='السعر المرجعي بتاريخ الرصد';changed.append('historical table label')
+              body=str(soup) if changed else orig
+              def images(b):return [a.get('src') for a in BeautifulSoup(b,'html.parser').find_all('img')]
+              if images(body)!=images(orig):raise RuntimeError('Inline images changed')
+              pathlib.Path('reports',str(t['id'])+'-before.json').write_text(json.dumps(old,ensure_ascii=False,indent=2))
+              api('/update-post',{'id':t['id'],'expected_modified_gmt':old['modified_gmt'],'content':body,'excerpt':t['desc'],'meta':{'_yoast_wpseo_metadesc':t['desc']}})
+              after=api('/post/'+str(t['id']))
+              for k in ('id','slug','type','status','categories','featured_media','title'):
+                if after.get(k)!=old.get(k):raise RuntimeError('Identity changed '+k)
+              if t['mark'] not in after['content']:raise RuntimeError('Offer missing')
+              x.update(state='saved',seo=seo,desc=t['desc'],mark=t['mark'],changed=changed)
+            except Exception as e:x.update(state='blocked',reason=repr(e))
+            results.append(x);print('SAVE_RESULT',json.dumps(x,ensure_ascii=False),flush=True)
+          if any(x['state']=='saved' for x in results):api('/admin',{'op':'cache_flush'})
+          for x in results:
+            if x['state']!='saved':continue
+            try:
+              s,seo=public(x['slug']);meta=s.find('meta',attrs={'name':'description'})
+              if seo!=tuple(x['seo']) or not s.find(id=x['mark']) or not meta or meta.get('content')!=x['desc']:raise RuntimeError('Public metadata QA')
+              x['state']='public_verified'
+            except Exception as e:x.update(state='public_qa_pending',reason=repr(e))
+            print('PUBLIC_RESULT',json.dumps(x,ensure_ascii=False),flush=True)
+          pathlib.Path('reports/results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
+          if not all(x['state']=='public_verified' for x in results):raise RuntimeError('Verification incomplete')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dec8-snippets-qa
+          path: reports/
+          retention-days: 90
