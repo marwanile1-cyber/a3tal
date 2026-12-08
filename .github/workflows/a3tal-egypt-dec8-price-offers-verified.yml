@@ -1,0 +1,95 @@
+name: A3tal Egypt - update two existing December offers
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/a3tal-egypt-dec8-price-offers-verified.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: a3tal-egypt-editorial-content-write
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      A3TAL_API_KEY: ${{ secrets.A3TAL_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify existing articles, preserve metadata and apply dated offers
+        run: |
+          set -euo pipefail
+          pip install -q requests beautifulsoup4
+          mkdir -p reports
+          cat > reports/targets.json <<'JSON'
+          [{"slug":"chery-tiggo-7-pro-max-2027-egypt-price","mark":"a3tal-dec8-2026-tiggo7max","required":["1,250,000","1,360,000","31 ديسمبر 2026","110 ألف"],"block":"<p><strong>آخر تحقق سعري: 8 ديسمبر 2026.</strong> صافي سعر شيري تيجو 7 برو ماكس 2027 خلال عرض ديسمبر هو 1,250,000 جنيه لفئة Comfort و1,360,000 جنيه لفئة Luxury، بعد استرداد نقدي يبلغ 90 ألفًا و80 ألف جنيه على الترتيب. العرض حتى 31 ديسمبر 2026، وليس تخفيضًا دائمًا للقائمة الرسمية.</p><h2>سعر تيجو 7 برو ماكس بعد الكاش باك في ديسمبر</h2><div style=\"overflow-x:auto;max-width:100%\"><table style=\"width:100%;border-collapse:collapse\"><thead><tr style=\"background:#17425e;color:#fff\"><th>الفئة</th><th>السعر المرجعي</th><th>الاسترداد</th><th>الصافي</th></tr></thead><tbody><tr><td>Comfort</td><td>1,340,000</td><td>90,000</td><td>1,250,000</td></tr><tr style=\"background:#eef4f7\"><td>Luxury</td><td>1,440,000</td><td>80,000</td><td>1,360,000</td></tr></tbody></table></div><p>الأرقام بالجنيه المصري. فرق الفئتين خلال العرض 110 ألف جنيه، مقابل 100 ألف في قائمة نوفمبر المرجعية أدناه. بحسب تغطية إعلان الوكيل، يشترط الشراء وإتمام التسجيل خلال العرض. اطلب شروط الاسترداد وتوقيته مكتوبة قبل الحجز، خاصة عند التمويل.</p><p>المصادر: <a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/6/3089755\">مصراوي، 6 ديسمبر 2026</a> و<a href=\"https://www.egy-car.com/chery-cashback-offer-dec-2026\">إيجي كار، 7 ديسمبر 2026</a>. الأرقام من التغطيات الناقلة لإعلان جي بي أوتو.</p>","replacements":[["هي تقريبًا الاختيار الوحيد في فئتها اللي بيقدم عربية مستوردة كاملة التجهيزات بالسعر ده","من الاختيارات المستوردة المتاحة في الميزانية دي"],["الفرق بين Comfort وLuxury: المئة ألف جنيه بتجيب إيه؟","الفرق بين Comfort وLuxury: ما التجهيزات الإضافية؟"],["الفرق بين الفئتين 100 ألف جنيه بالظبط","في قائمة نوفمبر كان الفرق بين الفئتين 100 ألف جنيه، ويصل إلى 110 آلاف جنيه بعد كاش باك ديسمبر"],["وهتوفر 100 ألف جنيه تروح للترخيص والتأمين وأول سنتين صيانة","وهتوفر فرق السعر لاستخدامه في الترخيص والتأمين والصيانة حسب تكلفتها الفعلية"],["السعر الرسمي في نوفمبر 2026 من قائمة جي بي أوتو: 1,340,000 جنيه للفئة Comfort و1,440,000 جنيه للفئة Luxury.","صافي السعر خلال عرض ديسمبر 2026 هو 1,250,000 جنيه لفئة Comfort و1,360,000 جنيه لفئة Luxury حتى 31 ديسمبر وفق شروط الوكيل. قائمة نوفمبر المرجعية كانت 1,340,000 و1,440,000 جنيه."],["الفرق 100 ألف جنيه (1,340,000 مقابل 1,440,000)","الفرق 110 آلاف جنيه خلال عرض ديسمبر، و100 ألف جنيه في قائمة نوفمبر"]]},{"slug":"kia-sportage-vs-hyundai-tucson-2027-egypt","mark":"a3tal-dec8-2026-tucson-comparison","required":["60,000","31 ديسمبر 2026","ثلاث سنوات"],"block":"<p><strong>تحديث تكلفة الامتلاك، 8 ديسمبر 2026:</strong> توسان لديها عرض صيانة لمدة ثلاث سنوات أو 60,000 كم، أيهما أقرب، خلال الفترة من 1 إلى 31 ديسمبر 2026 وفق إعلان جي بي أوتو الذي نقلته الصحافة المصرية. يشترط العرض سداد ثمن السيارة وإتمام الترخيص خلال الفترة بحسب الإعلان. العرض ليس خصمًا نقديًا من سعر السيارة ولا يعني تغطية كل الإصلاحات.</p><p>عند المقارنة مع سبورتاج اطلب جدول البنود المشمولة بالصيانة والمصنعية والفلاتر والزيوت والاستثناءات مكتوبًا، ثم قارن التكلفة الكلية. جداول الأسعار والمواصفات التالية تظل مرتبطة بتواريخ مصادرها. التفاصيل في <a href=\"https://a3tal.com/hyundai-tucson-maintenance-schedule-egypt/\">دليل صيانة هيونداي توسان</a>. المصدر: <a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/2/3087807\">مصراوي، 2 ديسمبر 2026</a>.</p>","replacements":[["الفارق المحتمل الوحيد في التشغيل هو استهلاك الوقود المعلن الذي أشرنا إليه بحذر أعلاه","تختلف تكلفة التشغيل أيضًا بحسب شروط عرض الصيانة المؤقت لتوسان في ديسمبر، إلى جانب استهلاك الوقود المعلن الذي أشرنا إليه بحذر أعلاه"]]}]
+          JSON
+          python3 -u - <<'PY'
+          import os,json,requests,re,urllib.parse,pathlib
+          from bs4 import BeautifulSoup
+          S='https://a3tal.com'; A=S+'/wp-json/a3tal-direct/v1'
+          H={'X-A3tal-Key':os.environ['A3TAL_API_KEY'],'Authorization':'Bearer '+os.environ['A3TAL_API_KEY'],'Accept':'application/json'}
+          def api(path,data=None):
+            r=requests.request('GET' if data is None else 'POST',A+path,headers=H,json=data,timeout=60)
+            r.raise_for_status(); j=r.json()
+            if j.get('ok') is False: raise RuntimeError('Bridge rejected operation')
+            return j
+          def norm(x): return urllib.parse.unquote(x or '').rstrip('/')
+          def live(slug):
+            url=S+'/'+slug+'/'
+            r=requests.get(url,params={'qa':'dec8-offer'},timeout=40,allow_redirects=False)
+            if r.status_code!=200: raise RuntimeError('public HTTP '+str(r.status_code))
+            soup=BeautifulSoup(r.text,'html.parser')
+            can=soup.find('link',rel='canonical'); rob=soup.find('meta',attrs={'name':'robots'}); og=soup.find('meta',property='og:image')
+            if not can or norm(can.get('href'))!=norm(url) or (rob and 'noindex' in rob.get('content','')) or not og or not og.get('content'): raise RuntimeError('Public SEO preflight')
+            return soup,(norm(can.get('href')),og['content'],soup.title.get_text(strip=True),soup.h1.get_text(strip=True))
+          results=[]
+          for t in json.loads(pathlib.Path('reports/targets.json').read_text()):
+            slug=t['slug']; result={'slug':slug}
+            try:
+              before,seo=live(slug)
+              r=requests.get(S+'/wp-json/wp/v2/posts',params={'slug':slug,'_fields':'id,slug,status,featured_media'},timeout=40)
+              r.raise_for_status(); rows=r.json()
+              if len(rows)!=1:raise RuntimeError('Ambiguous post')
+              old=api('/post/'+str(rows[0]['id']))
+              if old['slug']!=slug or old['status']!='publish' or old['type']!='post' or not old.get('featured_media'):raise RuntimeError('Post identity mismatch')
+              result['id']=old['id']; orig=old['content']; mark=t['mark']
+              if mark in orig:
+                result['state']='already_updated'
+              else:
+                pathlib.Path('reports',str(old['id'])+'-before.json').write_text(json.dumps(old,ensure_ascii=False,indent=2))
+                body=orig
+                for a,b in t['replacements']:
+                  if a in body:body=body.replace(a,b)
+                  else:print('TEXT_VARIANT_NOT_MATCHED',slug,a[:65],flush=True)
+                body='<section id="'+mark+'">'+t['block']+'</section>\n'+body
+                if len(re.findall(r'<img\b',orig,re.I))!=len(re.findall(r'<img\b',body,re.I)):raise RuntimeError('Image count changed')
+                api('/update-post',{'id':old['id'],'expected_modified_gmt':old['modified_gmt'],'content':body})
+                after=api('/post/'+str(old['id']))
+                for k in ('id','slug','status','type','featured_media','categories','title'):
+                  if old.get(k)!=after.get(k):raise RuntimeError('Identity changed '+k)
+                if mark not in after['content'] or not all(v in after['content'] for v in t['required']):raise RuntimeError('Readback failed')
+                result['state']='saved'
+              result.update({'seo':seo,'mark':mark,'required':t['required']})
+            except Exception as e:result.update(state='not_confirmed',reason=repr(e))
+            results.append(result)
+            print('SAVE_RESULT',json.dumps(result,ensure_ascii=False),flush=True)
+          if any(x['state']=='saved' for x in results):api('/admin',{'op':'cache_flush'})
+          for x in results:
+            if x['state'] not in ('saved','already_updated'):continue
+            try:
+              soup,seo=live(x['slug']); block=soup.find(id=x['mark'])
+              if not block or not all(v in block.get_text(' ',strip=True) for v in x['required']) or tuple(x['seo'])!=seo:raise RuntimeError('Public verification failed')
+              x['state']='public_verified'
+            except Exception as e:x.update(state='public_qa_pending',reason=repr(e))
+            print('PUBLIC_RESULT',json.dumps(x,ensure_ascii=False),flush=True)
+          pathlib.Path('reports/results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
+          if not all(x['state']=='public_verified' for x in results):raise RuntimeError('One or more pages not verified')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: december8-offer-update
+          path: reports/
+          retention-days: 90
