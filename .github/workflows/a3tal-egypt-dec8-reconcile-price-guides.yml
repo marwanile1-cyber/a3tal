@@ -1,0 +1,97 @@
+name: A3tal Egypt - reconcile December price guide references
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/a3tal-egypt-dec8-reconcile-price-guides.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: a3tal-egypt-editorial-content-write
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      A3TAL_API_KEY: ${{ secrets.A3TAL_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reconcile dated prices and verify public pages
+        run: |
+          set -euo pipefail
+          pip install -q requests beautifulsoup4
+          mkdir -p reports
+          cat > reports/targets.json <<'JSON'
+          [{"slug":"chery-tiggo-7-pro-max-2027-egypt-price","mark":"a3tal-dec8-2026-tiggo7max","existing":true,"required":["110 آلاف","في قائمة نوفمبر"],"pairs":[["الفرق بين الفئتين 100 ألف جنيه بالظبط: Comfort بـ 1,340,000 وLuxury بـ 1,440,000.","في قائمة نوفمبر كان الفرق 100 ألف جنيه: Comfort بـ 1,340,000 وLuxury بـ 1,440,000. بعد استرداد ديسمبر يصبح الفرق 110 آلاف جنيه."],["تستاهل المئة ألف؟","تستاهل فرق السعر؟"],["حوالي 255 ألف جنيه مقارنة بجيتور T1","حسب عرض السعر الفعلي لجيتور T1"],["هي تقريبًا الاختيار الوحيد في فئتها اللي بيقدم عربية مستوردة كاملة التجهيزات بالسعر ده","من الخيارات المستوردة المتاحة في الميزانية دي"],["أرخص بحوالي 200 ألف جنيه","أقل سعرًا، مع اختلاف الفارق حسب سنة الموديل والعرض"],["الفرق بين الفئتين 100 ألف جنيه بالظبط","كان الفرق بين الفئتين 100 ألف جنيه في قائمة نوفمبر"]],"block":""},{"slug":"chery-tiggo-7-pro-max-maintenance-schedule","mark":"a3tal-dec8-maintenance-price-note","required":["1,250,000","1,360,000","31 ديسمبر 2026"],"pairs":[["حسب قائمة نوفمبر 2026: 1,340,000 جنيه لفئة Comfort و1,440,000 جنيه لفئة Luxury.","صافي السعر بعد الكاش باك خلال ديسمبر 2026: 1,250,000 جنيه لفئة Comfort و1,360,000 جنيه لفئة Luxury حتى 31 ديسمبر وفق شروط العرض. سعر القائمة المرجعية في نوفمبر كان 1,340,000 و1,440,000 جنيه."],["بفتيس CVT وسعر يبدأ من 1,080,000 جنيه","بفتيس CVT (تختلف الأسعار حسب الموديل والعروض)"]],"block":"<p>تنبيه للمقبلين على الشراء: عرض ديسمبر على تيجو 7 برو ماكس يخفض التكلفة الصافية النظرية بعد الاسترداد إلى 1,250,000 جنيه لفئة Comfort و1,360,000 جنيه لفئة Luxury حتى 31 ديسمبر 2026، وفق التغطيات الناقلة لإعلان الوكيل. لا يتغير جدول الصيانة بسبب هذا العرض، ولا يعني الاسترداد أن الصيانة مجانية. راجع <a href=\"https://a3tal.com/chery-tiggo-7-pro-max-2027-egypt-price/\">أسعار تيجو 7 برو ماكس في مصر</a>. آخر تحقق: 8 ديسمبر 2026. المصادر: <a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/6/3089755\">مصراوي، 6 ديسمبر 2026</a> و<a href=\"https://dossbanzin.com/3627\">دوس بنزين، 7 ديسمبر 2026</a>.</p>"},{"slug":"jetour-t1-vs-tiggo-7-pro-max-vs-kgm-torres-egypt","mark":"a3tal-dec8-threeway-offers","required":["1,250,000","1,360,000","135 ألف","31 ديسمبر 2026"],"pairs":[["أفضل قيمة مقابل السعر: تيجو 7 برو ماكس. أعلى فئة بـ 1,440,000 جنيه","قيمة مقابل السعر: تيجو 7 برو ماكس. أعلى فئة في قائمة نوفمبر بـ 1,440,000 جنيه، وصافيها بعد عرض ديسمبر 1,360,000 جنيه"],["وتوفر ربع مليون جنيه مقارنة بالاتنين","وقد توفر مبلغًا بحسب سعر المنافس النهائي"],["حوالي 255 ألف جنيه مقارنة بـ T1","حسب سعر T1 النهائي وقت الشراء"],["شيري تيجو 7 برو ماكس هي الأرخص بفرق واضح: تبدأ من 1,340,000 جنيه وأعلى فئة فيها بـ 1,440,000 جنيه، بينما جيتور T1 بسعر إطلاق 1,695,000 جنيه وتوريس تبدأ من 1,650,000 جنيه (أسعار نوفمبر 2026).","وفق الأسعار المرجعية المذكورة بالمقارنة، تيجو 7 برو ماكس الأقل سعرًا؛ وفي عرض ديسمبر يصل صافي سعرها إلى 1,250,000 جنيه و1,360,000 جنيه. تحقق من سعر جيتور T1 بعد العرض وسعر توريس لدى الوكيل قبل المقارنة النهائية."]],"block":"<p><strong>تحديث عروض الشراء: 8 ديسمبر 2026.</strong> خلال عرض شيري حتى 31 ديسمبر 2026 يصل صافي سعر تيجو 7 برو ماكس بعد الاسترداد إلى 1,250,000 جنيه لفئة Comfort و1,360,000 جنيه لفئة Luxury. في المقابل أعلنت قصراوي عروض جيتور من 6 ديسمبر بقيمة تصل إلى 135 ألف جنيه على التشكيلة، لكن ذلك لا يعني أن كل فئة T1 تحصل على الحد الأقصى. لم نتحقق من سعر تعاقد جديد لتوريس في ديسمبر؛ لذلك تبقى الجداول أدناه مرجعًا تاريخيًا بتواريخها، لا أسعار تسليم اليوم. قارن عروضًا مكتوبة لنفس سنة الموديل والفئة. المصادر: <a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/6/3089755\">مصراوي، 6 ديسمبر 2026</a> و<a href=\"https://dossbanzin.com/3627\">دوس بنزين، 7 ديسمبر 2026</a> و<a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/6/3089942/\">مصراوي، عرض جيتور</a>. تفاصيل شيري في <a href=\"https://a3tal.com/chery-tiggo-7-pro-max-2027-egypt-price/\">أسعار تيجو 7 برو ماكس في مصر</a>.</p>"},{"slug":"اسعار-السيارات-الجديدة-في-مصر-2026","mark":"a3tal-dec8-main-price-offers","required":["879,000","1,090,000","1,250,000","31 ديسمبر 2026"],"pairs":[],"block":"<h2>عروض سيارات شيري في ديسمبر 2026</h2><p>تحديث 8 ديسمبر: هذه أمثلة للأسعار الصافية بعد الاسترداد النقدي المعلن على موديلات 2027 حتى 31 ديسمبر 2026، وليست قائمة دائمة. الجداول الأخرى في الدليل تحتفظ بتواريخ الرصد الأصلية.</p><div style=\"overflow-x:auto;max-width:100%\"><table style=\"width:100%;border-collapse:collapse\"><thead><tr style=\"background:#17425e;color:#fff\"><th>السيارة</th><th>Comfort</th><th>Luxury</th></tr></thead><tbody><tr><td>أريزو 6 GT</td><td>879,000</td><td>979,000</td></tr><tr style=\"background:#eef4f7\"><td>تيجو 7 برو</td><td>1,090,000</td><td>1,190,000</td></tr><tr><td><a href=\"https://a3tal.com/chery-tiggo-7-pro-max-2027-egypt-price/\">أسعار تيجو 7 برو ماكس في مصر</a></td><td>1,250,000</td><td>1,360,000</td></tr></tbody></table></div><p>القيم بالجنيه المصري، وتختلف شروط الشراء والتسجيل والتمويل. يشمل العرض أيضًا تيجو 8 برو ماكس باسترداد يصل إلى 100 ألف جنيه؛ اطلب تأكيد سعر الفئة كتابة قبل الحجز. المصادر: <a href=\"https://www.masrawy.com/autos/autos_news/details/2026/12/6/3089755\">مصراوي، 6 ديسمبر 2026</a> و<a href=\"https://dossbanzin.com/3627\">دوس بنزين، 7 ديسمبر 2026</a>.</p>"}]
+          JSON
+          python3 -u - <<'PY'
+          import os,json,requests,re,urllib.parse,pathlib
+          from bs4 import BeautifulSoup
+          S='https://a3tal.com'; A=S+'/wp-json/a3tal-direct/v1'
+          H={'X-A3tal-Key':os.environ['A3TAL_API_KEY'],'Authorization':'Bearer '+os.environ['A3TAL_API_KEY'],'Accept':'application/json'}
+          def api(path,data=None):
+            r=requests.request('GET' if data is None else 'POST',A+path,headers=H,json=data,timeout=60);r.raise_for_status()
+            j=r.json()
+            if j.get('ok') is False:raise RuntimeError('Bridge rejected')
+            return j
+          def norm(x):return urllib.parse.unquote(x or '').rstrip('/')
+          def public(slug):
+            url=S+'/'+slug+'/'
+            r=requests.get(url,params={'qa':'20261208-reconcile'},timeout=40,allow_redirects=False)
+            if r.status_code!=200:raise RuntimeError('HTTP '+str(r.status_code))
+            s=BeautifulSoup(r.text,'html.parser');c=s.find('link',rel='canonical');rob=s.find('meta',attrs={'name':'robots'});og=s.find('meta',property='og:image')
+            if not c or norm(c.get('href'))!=norm(url) or (rob and 'noindex' in rob.get('content','')) or not og or not og.get('content'):raise RuntimeError('SEO preflight')
+            return s,(norm(c.get('href')),og['content'],s.title.get_text(strip=True),s.h1.get_text(strip=True))
+          results=[]
+          for t in json.loads(pathlib.Path('reports/targets.json').read_text()):
+            slug=t['slug']; x={'slug':slug}
+            try:
+              before,seo=public(slug)
+              r=requests.get(S+'/wp-json/wp/v2/posts',params={'slug':slug,'_fields':'id,slug,status'},timeout=40);r.raise_for_status();rows=r.json()
+              if len(rows)!=1:raise RuntimeError('Ambiguous post')
+              old=api('/post/'+str(rows[0]['id']))
+              if norm(old['slug'])!=norm(slug) or old['status']!='publish' or old['type']!='post' or not old.get('featured_media'):raise RuntimeError('Post identity mismatch')
+              orig=old['content'];body=orig;mark=t['mark'];x['id']=old['id'];matched=[]
+              if t.get('existing') and mark not in orig:raise RuntimeError('Prior offer missing')
+              for a,b in t['pairs']:
+                if a in body:body=body.replace(a,b);matched.append(a[:60])
+              if not t.get('existing') and mark not in orig:
+                block='<section id="'+mark+'">'+t['block']+'</section>\n'
+                # Keep primary search intent in maintenance; insert note after first paragraph when possible.
+                if 'maintenance' in slug and '</p>' in body:
+                  i=body.index('</p>')+4;body=body[:i]+block+body[i:]
+                else:body=block+body
+              if t.get('existing') and '110 آلاف' not in body:
+                raise RuntimeError('Exact old price sentence not matched; avoid unverified rewrite')
+              if body!=orig:
+                pathlib.Path('reports',str(old['id'])+'-before.json').write_text(json.dumps(old,ensure_ascii=False,indent=2))
+                if len(re.findall(r'<img\b',orig,re.I))!=len(re.findall(r'<img\b',body,re.I)):raise RuntimeError('Media changed')
+                api('/update-post',{'id':old['id'],'expected_modified_gmt':old['modified_gmt'],'content':body})
+                after=api('/post/'+str(old['id']))
+                for k in ('id','slug','status','type','featured_media','categories','title'):
+                  if old.get(k)!=after.get(k):raise RuntimeError('Identity changed '+k)
+                if not all(v in after['content'] for v in t['required']):raise RuntimeError('Readback failed')
+                x['state']='saved'
+              else:x['state']='unchanged'
+              x.update(seo=seo,mark=mark,required=t['required'],existing=t.get('existing',False),matched=matched)
+            except Exception as e:x.update(state='blocked',reason=repr(e))
+            results.append(x);print('SAVE_RESULT',json.dumps(x,ensure_ascii=False),flush=True)
+          if any(x['state']=='saved' for x in results):api('/admin',{'op':'cache_flush'})
+          for x in results:
+            if x['state'] not in ('saved','unchanged'):continue
+            try:
+              s,seo=public(x['slug']);block=s if x['existing'] else s.find(id=x['mark'])
+              if not block or not all(v in block.get_text(' ',strip=True) for v in x['required']) or tuple(x['seo'])!=seo:raise RuntimeError('Public QA failed')
+              x['state']='public_verified'
+            except Exception as e:x.update(state='public_qa_pending',reason=repr(e))
+            print('PUBLIC_RESULT',json.dumps(x,ensure_ascii=False),flush=True)
+          pathlib.Path('reports/results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
+          if not all(x['state']=='public_verified' for x in results):raise RuntimeError('Some pages need follow-up')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dec8-price-reconciliation
+          path: reports/
+          retention-days: 90
