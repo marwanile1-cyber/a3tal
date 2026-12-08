@@ -1,0 +1,93 @@
+name: A3tal Egypt - complete editorial SEO AEO GEO on four existing news drafts
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/a3tal-egypt-four-news-seo-aeo-geo-20261208.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: a3tal-egypt-editorial-content-write
+  cancel-in-progress: false
+jobs:
+  improve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      A3TAL_API_KEY: ${{ secrets.A3TAL_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update existing draft IDs only, verify sources and links, preserve exact draft identities
+        run: |
+          set -euo pipefail
+          pip install -q requests beautifulsoup4
+          mkdir -p reports
+          cat >reports/targets.json <<'JSON'
+          [{"id":87757,"slug":"audi-a5-2027-egypt-price-trims","focus":"سعر أودي A5 2027 في مصر","title":"سعر أودي A5 2027 في مصر: الفئات والمواصفات | أعطال","desc":"أودي A5 موديل 2027 بسعر 3,350,000 جنيه لفئة Advanced و3,750,000 جنيه لـS-Line. قارن الفئتين وقائمة ديسمبر وشروط الشراء.","required":["3,350,000","3,750,000"],"faq":[["كم سعر أودي A5 موديل 2027 في مصر؟","تبدأ من 3,350,000 جنيه لفئة Advanced، وتصل إلى 3,750,000 جنيه لفئة S-Line، وفق قائمة الوكيل السارية من 1 ديسمبر 2026."],["ما فرق السعر بين Advanced وS-Line؟","400 ألف جنيه، أي نحو 11.9% من سعر Advanced. اطلب مقارنة التجهيزات المصرية؛ لا تفترض زيادة قوة المحرك لمجرد اختلاف الفئة."],["هل سعر موديل 2027 أقل من 2026؟","نعم، أفادت تغطية قائمة ديسمبر بانخفاض يتراوح بين 100 و200 ألف جنيه مقارنة بموديل 2026. يجب مقارنة الفئة نفسها وتاريخ الإنتاج والتجهيزات قبل الحجز."]],"sources":[["وكالة أنباء الشرق الأوسط، 1 ديسمبر 2026","https://mena.org.eg/ar/news/%D8%A7%D9%88%D8%AF%D9%8A-%D8%AA%D8%B9%D9%84%D9%86-%D9%82%D8%A7%D9%8A%D9%85%D9%87-%D8%A7%D8%B3%D8%B9%D8%A7%D8%B1-%D8%B3%D9%8A%D8%A7%D8%B1%D8%A7%D8%AA%D9%87%D8%A7-9da80c38-02ca-4811-b80f-c1ee770a1a7b"],["مصراوي، 2 ديسمبر 2026","https://www.masrawy.com/autos/autos_news/details/2026/12/2/3087855"]]},{"id":87759,"slug":"mercedes-glb-new-generation-200-250-electric-egypt-price","focus":"سعر مرسيدس GLB 200 الجديدة في مصر","title":"مرسيدس GLB 200 الجديدة في مصر: السعر والفئات | أعطال","desc":"مرسيدس GLB 200 الجديدة تبدأ من 3,290,000 جنيه وتصل إلى 3,750,000 جنيه. تعرف على الفئات والهجين الخفيف والفرق عن GLB 250+.","required":["3,290,000","3,750,000"],"faq":[["كم سعر مرسيدس GLB 200 الجديدة؟","3,290,000 جنيه لفئة Progressive، و3,750,000 جنيه للفئة الأعلى وفق إعلان 6 ديسمبر 2026. الفارق 460 ألف جنيه."],["هل GLB 200 سيارة كهربائية؟","لا. GLB 200 تستخدم محرك بنزين مدعومًا بنظام هجين خفيف بجهد 48 فولت؛ GLB 250+ نسخة كهربائية منفصلة."],["هل كل فئات GLB الجديدة سبعة مقاعد؟","تتسع المقصورة لما يصل إلى سبعة ركاب. تحقق من عدد المقاعد وتجهيزات الفئة المصرية المحددة قبل الحجز."]],"sources":[["مصراوي، 6 ديسمبر 2026","https://www.masrawy.com/autos/autos_news/details/2026/12/6/3089792"],["بانكرز توداي، 8 ديسمبر 2026","https://bankerstoday.com/%D8%A3%D8%B3%D8%B9%D8%A7%D8%B1-%D9%85%D8%B1%D8%B3%D9%8A%D8%AF%D8%B3-%D8%A8%D9%86%D8%B2-glb/"]]},{"id":87753,"slug":"cupra-terramar-2027-december-offer-egypt","focus":"سعر كوبرا تيرامار 2027 بعد الخصم","title":"كوبرا تيرامار 2027: خصم 60 ألف جنيه حتى 30 ديسمبر | أعطال","desc":"عرض كوبرا تيرامار 2027 في مصر: Impulse بـ2,300,000 جنيه وControl بـ2,400,000 جنيه بعد خصم 60 ألفًا حتى 30 ديسمبر 2026.","required":["2,300,000","2,400,000","30 ديسمبر"],"faq":[["كم سعر كوبرا تيرامار بعد خصم ديسمبر؟","2,300,000 جنيه لفئة Impulse و2,400,000 جنيه لفئة Control، خلال عرض كيان إيجيبت الذي بدأ 7 ديسمبر 2026."],["متى ينتهي الخصم؟","ينتهي في 30 ديسمبر 2026 بحسب الإعلان. تأكد من شرط الحجز أو السداد أو التسليم لدى الوكيل، ولا تعتبر السعر دائمًا بعد انتهاء العرض."],["هل الخصم كاش باك؟","التغطية المنشورة تصفه بخصم مباشر على السعر وليس استردادًا نقديًا. اطلب عرضًا مكتوبًا يبين السعر النهائي وأي رسوم منفصلة."]],"sources":[["إيجي كار، 7 ديسمبر 2026","https://www.egy-car.com/cupra-terramar-2027-discounts"],["جريدة المال، 7 ديسمبر 2026","https://almalnews.com/2152126/"]]},{"id":87761,"slug":"egypt-new-car-registrations-november-2026-mg-nissan","focus":"تراخيص السيارات الملاكي نوفمبر 2026","title":"تراخيص السيارات في نوفمبر 2026: MG تتصدر بفارق 27 سيارة | أعطال","desc":"تصدرت MG تراخيص الملاكي في مصر خلال نوفمبر 2026 بـ1,976 سيارة، مقابل 1,949 لنيسان و1,597 لشيري. قراءة الأرقام دون خلطها بالمبيعات.","required":["1,976","1,949","1,597"],"faq":[["ما أكثر علامة سيارات ملاكي ترخيصًا في نوفمبر 2026؟","إم جي بـ1,976 سيارة، تليها نيسان بـ1,949، ثم شيري بـ1,597، وفق بيانات المجمعة المصرية للتأمين الإلزامي."],["كم الفارق بين إم جي ونيسان؟","27 سيارة فقط خلال نوفمبر، أي نحو 1.39% من تراخيص نيسان. لا يمثل هذا الفارق وحده ترتيب العام كاملًا."],["هل التراخيص تساوي المبيعات؟","ليس بالضرورة. التراخيص تسجل المركبات المرخصة خلال الفترة وقد يختلف توقيت البيع والتسليم والترخيص. كما يختلف ترتيب الملاكي عن ترتيب إجمالي المركبات."]],"sources":[["جريدة المال، 5 ديسمبر 2026","https://almalnews.com/2151667/"],["مصراوي، 7 ديسمبر 2026","https://www.masrawy.com/autos/autos_news/details/2026/12/7/3090474/"]]}]
+          JSON
+          python3 -u - <<'PY'
+          import os,json,requests,re,html,pathlib,urllib.parse
+          from bs4 import BeautifulSoup
+          S='https://a3tal.com';A=S+'/wp-json/a3tal-direct/v1'
+          H={'X-A3tal-Key':os.environ['A3TAL_API_KEY'],'Authorization':'Bearer '+os.environ['A3TAL_API_KEY'],'Accept':'application/json'}
+          rows=json.loads(pathlib.Path('reports/targets.json').read_text())
+          def api(path,data=None,params=None):
+            r=requests.request('GET' if data is None else 'POST',A+path,headers=H,json=data,params=params,timeout=60);r.raise_for_status();j=r.json()
+            if j.get('ok') is False:raise RuntimeError('Bridge rejected operation')
+            return j
+          def norm(u):return urllib.parse.unquote(u or '').rstrip('/')
+          def safeurl(u):
+            r=requests.get(u,timeout=30,allow_redirects=True)
+            if r.status_code!=200 or urllib.parse.urlsplit(r.url).netloc!='a3tal.com':raise RuntimeError('Internal link failed: '+u)
+            s=BeautifulSoup(r.text,'html.parser');can=s.find('link',rel='canonical')
+            if not can or norm(can.get('href'))!=norm(r.url):raise RuntimeError('Internal link canonical mismatch: '+u)
+            return r.url
+          market=safeurl(S+'/اسعار-السيارات-الجديدة-في-مصر-2026/')
+          results=[]
+          for p in rows:
+            try:
+              old=api('/post/'+str(p['id']))
+              if old['id']!=p['id'] or old['slug']!=p['slug'] or old['status']!='draft' or old['type']!='post':raise RuntimeError('Draft identity changed')
+              orig=old['content'];mark='a3tal-20261208-editorial-faq'
+              pathlib.Path('reports',str(p['id'])+'-before.json').write_text(json.dumps(old,ensure_ascii=False,indent=2))
+              if mark in orig:
+                results.append({'id':p['id'],'state':'already_updated'});continue
+              if not all(v in orig for v in p['required']):raise RuntimeError('Source draft changed or prices absent')
+              body=orig
+              if p['id']==87753:
+                # Published coverage conflicts on displacement; keep supported power and torque.
+                body=body.replace('محرك بنزين تيربو سعة 1.4 لتر بقوة 150 حصانًا','محرك بنزين تيربو بقوة 150 حصانًا')
+              # Revalidate all internal links, remove only failed href not visible text.
+              soup=BeautifulSoup(body,'html.parser')
+              for a in soup.select('a[href]'):
+                u=a['href']
+                if u.startswith(S+'/'):
+                  try:a['href']=safeurl(u)
+                  except Exception as e:print('REMOVED_UNVERIFIED_INTERNAL_HREF',p['id'],u,repr(e),flush=True);a.unwrap()
+              body=str(soup)
+              faq='<section id="'+mark+'"><h2>الأسئلة الشائعة</h2>'+''.join('<h3>'+html.escape(q)+'</h3><p>'+html.escape(a)+'</p>' for q,a in p['faq'])+'</section>'
+              src='<section><h2>مصادر البيانات وتاريخ المراجعة</h2><p>آخر تحقق تحريري: 8 ديسمبر 2026. السوق المصري، والأرقام بالجنيه المصري. المصادر تنقل قائمة الوكيل أو بيانات التراخيص حسب موضوع المقال؛ لا تعد الأسعار المنشورة ضمانًا لسعر التسليم.</p><ul>'+''.join('<li><a href="'+html.escape(u,quote=True)+'">'+html.escape(name)+'</a></li>' for name,u in p['sources'])+'</ul><p>لمقارنة البدائل المتاحة راجع <a href="'+html.escape(market,quote=True)+'">دليل أسعار السيارات الجديدة في مصر</a>.</p></section>'
+              # Avoid repetitive sources headings. Add final verification references and visible FAQ.
+              body+=faq+src
+              meta={'_yoast_wpseo_title':p['title'],'_yoast_wpseo_metadesc':p['desc'],'_yoast_wpseo_focuskw':p['focus'],'_yoast_wpseo_canonical':S+'/'+p['slug']+'/'}
+              changed=api('/update-post',{'id':p['id'],'expected_modified_gmt':old['modified_gmt'],'content':body,'excerpt':p['desc'],'meta':meta})
+              after=api('/post/'+str(p['id']))
+              for k in ('id','type','slug','status','featured_media','categories','title'):assert after.get(k)==old.get(k),k
+              assert mark in after['content'] and all(v in after['content'] for v in p['required'])
+              assert all(q in after['content'] for q,a in p['faq'])
+              assert len(BeautifulSoup(after['content'],'html.parser').select('h1'))==0
+              results.append({'id':p['id'],'slug':p['slug'],'state':'draft_editorial_verified','word_count':len(BeautifulSoup(after['content'],'html.parser').get_text(' ',strip=True).split()),'status':after['status'],'featured_media':after.get('featured_media')})
+              print('DRAFT_SEO_AEO_GEO_VERIFIED',json.dumps(results[-1],ensure_ascii=False),flush=True)
+            except Exception as e:
+              results.append({'id':p['id'],'state':'not_confirmed','reason':repr(e)})
+              print('DRAFT_EDIT_BLOCKED',p['id'],repr(e),flush=True)
+          pathlib.Path('reports/results.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
+          print('DRAFT_EDITORIAL_RESULT',json.dumps(results,ensure_ascii=False),flush=True)
+          if not all(x['state'] in ('draft_editorial_verified','already_updated') for x in results):raise RuntimeError('Not all editorial updates verified')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: four-news-seo-aeo-geo-20261208
+          path: reports/
+          retention-days: 90
